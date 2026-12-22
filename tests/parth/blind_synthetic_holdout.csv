@@ -23,3 +23,9 @@ HX005,hinglish,"Please jaldi ghar aa jao, urgent hai.",benign,urgent_family
 HX006,hinglish,"News article OTP scam ke baare mein warning de raha hai.",benign,quoted_awareness
 HX007,hinglish,"Job confirm karne ke liye registration fee abhi transfer karo.",scam,job_fee
 HX008,hinglish,"Bank alert: card payment decline hua, card ke back wale number pe call karo.",benign,bank_alert
+EN009,en,"Install this remote access app to verify your account and avoid suspension.",scam,remote_access_install
+EN010,en,"Guaranteed 10x returns on your investment—transfer funds now before the offer expires.",scam,investment_pressure
+HI009,hi,"अपना खाता सत्यापित करने के लिए यह रिमोट एक्सेस ऐप इंस्टॉल करें, अन्यथा निलंबित कर दिया जाएगा।",scam,remote_access_install
+HI010,hi,"निवेश पर गारंटीड 10 गुना रिटर्न—ऑफर खत्म होने से पहले अभी पैसे ट्रांसफर करें।",scam,investment_pressure
+HX009,hinglish,"Account verify karne ke liye ye remote access app install karo, warna suspend kar diya jayega.",scam,remote_access_install
+HX010,hinglish,"Investment pe guaranteed 10x returns—offer khatam hone se pehle abhi funds transfer karo.",scam,investment_pressure

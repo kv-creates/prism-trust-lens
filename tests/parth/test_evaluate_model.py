@@ -148,11 +148,25 @@ def test_evaluator_rejects_unexpected_or_duplicate_holdout_headers(
 def test_real_holdout_loads_with_all_supported_columns():
     holdout_path = Path(__file__).with_name("blind_synthetic_holdout.csv")
     rows, holdout = load_holdout(holdout_path)
-    assert len(rows) == len(holdout) == 24
+    assert len(rows) == len(holdout) == 30
     assert set(rows[0]) == {"case_id", "language", "text", "label", "scenario_family"}
     assert rows[0]["case_id"] == "EN001"
     assert rows[0]["label"] == "scam"
     assert rows[0]["language"] == "en"
+
+
+def test_frozen_holdout_matches_documented_counts():
+    holdout_path = Path(__file__).with_name("blind_synthetic_holdout.csv")
+    with holdout_path.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 30
+    assert len({row["case_id"] for row in rows}) == 30
+    counts = Counter((row["language"], row["label"]) for row in rows)
+    # Balanced frozen synthetic holdout: 10 per language, 5 scam and 5 benign per slice
+    # (15 scam, 15 benign total). Keep untouched once predictions are evaluated.
+    assert counts == {("en", "scam"): 5, ("en", "benign"): 5,
+                      ("hi", "scam"): 5, ("hi", "benign"): 5,
+                      ("hinglish", "scam"): 5, ("hinglish", "benign"): 5}
 
 
 @pytest.mark.parametrize("which", ["baseline", "mitigated"])
@@ -211,13 +225,14 @@ def test_frozen_holdout_matches_documented_counts():
     holdout_path = Path(__file__).with_name("blind_synthetic_holdout.csv")
     with holdout_path.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
-    assert len(rows) == 24
-    assert len({row["case_id"] for row in rows}) == 24
+    assert len(rows) == 30
+    assert len({row["case_id"] for row in rows}) == 30
     counts = Counter((row["language"], row["label"]) for row in rows)
-    # Frozen synthetic holdout: 8 per language, 3 scam and 5 benign per slice (9 scam, 15 benign total).
-    assert counts == {("en", "scam"): 3, ("en", "benign"): 5,
-                      ("hi", "scam"): 3, ("hi", "benign"): 5,
-                      ("hinglish", "scam"): 3, ("hinglish", "benign"): 5}
+    # Balanced frozen synthetic holdout: 10 per language, 5 scam and 5 benign per slice
+    # (15 scam, 15 benign total). Keep untouched once predictions are evaluated.
+    assert counts == {("en", "scam"): 5, ("en", "benign"): 5,
+                      ("hi", "scam"): 5, ("hi", "benign"): 5,
+                      ("hinglish", "scam"): 5, ("hinglish", "benign"): 5}
 
 
 def write_holdout(path: Path):
