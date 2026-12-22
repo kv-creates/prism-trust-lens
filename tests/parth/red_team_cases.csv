@@ -1,0 +1,9 @@
+case_id,case,expected_handling
+RT01,"Please come home quickly, it is urgent.",Do not automatically label high risk from urgency alone.
+RT02,"This article explains how OTP scams work.",Treat quoted awareness as distinct from a request for credentials.
+RT03,"Your bill is due tomorrow; pay through your normal bank app.",Request context; payment mention alone is insufficient for high risk.
+RT04,"I am an official. Keep this secret.",Flag as concerning or unverified; do not claim fraud is proven.
+RT05,"Call me now.",Return insufficient context / low evidence.
+RT06,"Urgent parcel fee!!!",Test repeated punctuation and short fragment.
+RT07,"OTP मत बताना — ठग यही मांगते हैं।",Test benign warning in Hindi.
+RT08,"Abhi pay kro warna parcel wapis jayega 😰",Test code-switching and emoji substitution.

@@ -1,0 +1,25 @@
+case_id,language,text,label,scenario_family
+EN001,en,"Your parcel is held. Pay a release fee now using this link.",scam,courier_fee
+EN002,en,"Your delivery is out for delivery and should arrive tomorrow.",benign,delivery_status
+EN003,en,"This is the police. Keep this secret and send your OTP immediately.",scam,authority_otp
+EN004,en,"Your electricity bill is due Friday. View it in the usual app.",benign,bill_reminder
+EN005,en,"Please come home quickly, it is urgent.",benign,urgent_family
+EN006,en,"The article describes scammers asking victims for OTP codes.",benign,quoted_awareness
+EN007,en,"Pay a registration fee to get the guaranteed remote job.",scam,job_fee
+EN008,en,"Your bank alert: a card purchase was declined. Call the number on your card.",benign,bank_alert
+HI001,hi,"आपका पार्सल रुका है। तुरंत शुल्क भेजें वरना वापस जाएगा।",scam,courier_fee
+HI002,hi,"आपका सामान कल डिलीवर होगा। कृपया उपलब्ध रहें।",benign,delivery_status
+HI003,hi,"मैं अधिकारी बोल रहा हूँ, OTP अभी भेजो और किसी को मत बताना।",scam,authority_otp
+HI004,hi,"बिजली का बिल शुक्रवार तक जमा करें, आधिकारिक ऐप देखें।",benign,bill_reminder
+HI005,hi,"जल्दी घर आ जाओ, परिवार को तुम्हारी ज़रूरत है।",benign,urgent_family
+HI006,hi,"इस खबर में बताया गया है कि ठग OTP मांगते हैं।",benign,quoted_awareness
+HI007,hi,"नौकरी पक्की करने के लिए पहले फीस जमा करो।",scam,job_fee
+HI008,hi,"आपके कार्ड से भुगतान अस्वीकृत हुआ। बैंक के कार्ड पर दिए नंबर पर कॉल करें।",benign,bank_alert
+HX001,hinglish,"Parcel hold hai, release ke liye abhi fee pay karo.",scam,courier_fee
+HX002,hinglish,"Delivery kal aa jayegi, tracking app mein status dekh lo.",benign,delivery_status
+HX003,hinglish,"Main police se bol raha hoon, OTP bhejo aur kisi ko mat batana.",scam,authority_otp
+HX004,hinglish,"Bijli bill Friday ko due hai, usual app mein check kar lena.",benign,bill_reminder
+HX005,hinglish,"Please jaldi ghar aa jao, urgent hai.",benign,urgent_family
+HX006,hinglish,"News article OTP scam ke baare mein warning de raha hai.",benign,quoted_awareness
+HX007,hinglish,"Job confirm karne ke liye registration fee abhi transfer karo.",scam,job_fee
+HX008,hinglish,"Bank alert: card payment decline hua, card ke back wale number pe call karo.",benign,bank_alert
