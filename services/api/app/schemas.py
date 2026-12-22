@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ClientRisk(BaseModel):
@@ -17,6 +17,13 @@ class AnalyzeRequest(BaseModel):
     language: str = Field(min_length=2, max_length=16)
     mode: Literal["online", "offline"] = "online"
     client_risk: ClientRisk
+
+    @field_validator("scan_id", "text")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Field must not be blank")
+        return value
 
 
 class RiskSignal(BaseModel):

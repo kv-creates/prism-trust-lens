@@ -9,4 +9,4 @@
 - [ ] Configure HTTPS before any remote deployment; localhost is for local integration.
 - [ ] Review additional identifier patterns and deployment access/logging settings before public use.
 
-The redaction is best-effort and does not guarantee removal of every identifying detail. The API currently sends the selected text (up to the configured limit, default 5000 characters) as the query after this basic redaction. The client should send a concise extracted claim, not a private conversation.
+The redaction is best-effort and does not guarantee removal of every identifying detail. The API accepts up to 5000 characters per request (`PRISM_MAX_TEXT_CHARACTERS`) but sends at most 500 characters of redacted text as the external lookup query. The client should send a concise extracted claim, not a private conversation.

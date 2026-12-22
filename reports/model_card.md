@@ -10,7 +10,7 @@ Decision support for a user reviewing selected text. It is not a fraud determina
 
 ## Data and evaluation
 
-The backend evaluation fixture is synthetic and contains 24 messages across English, Hindi, and Hinglish. It is a small feasibility holdout, not representative population data. Model performance is not measured because frozen model predictions have not been supplied. No metrics are claimed.
+The backend evaluation fixture is synthetic and contains 24 messages across English, Hindi, and Hinglish (8 per language, with 3 scam and 5 benign examples per slice). It is a small, exploratory feasibility holdout with uneven class balance, not representative population data. Model performance is not measured because frozen model predictions have not been supplied. No metrics are claimed.
 
 ## Limitations
 

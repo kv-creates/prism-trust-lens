@@ -21,11 +21,23 @@ def score(rows):
 
 
 def evaluate(holdout_path: Path, predictions_path: Path):
-    with holdout_path.open(encoding="utf-8", newline="") as f: holdout_rows = list(csv.DictReader(f))
+    with holdout_path.open(encoding="utf-8", newline="") as f:
+        holdout_reader = csv.DictReader(f)
+        if not {"case_id", "language", "label"}.issubset(holdout_reader.fieldnames or []):
+            raise ValueError("Holdout CSV must contain case_id,language,label")
+        holdout_rows = list(holdout_reader)
     if len({r["case_id"] for r in holdout_rows}) != len(holdout_rows):
         raise ValueError("Holdout case_id values must be unique")
+    if any(r["label"] not in {"scam", "benign"} for r in holdout_rows):
+        raise ValueError("Holdout label must be scam or benign")
+    if any(not (r["language"] or "").strip() for r in holdout_rows):
+        raise ValueError("Holdout language must not be blank")
     holdout = {r["case_id"]: r for r in holdout_rows}
-    with predictions_path.open(encoding="utf-8", newline="") as f: prediction_rows = list(csv.DictReader(f))
+    with predictions_path.open(encoding="utf-8", newline="") as f:
+        prediction_reader = csv.DictReader(f)
+        if not {"case_id", "prediction"}.issubset(prediction_reader.fieldnames or []):
+            raise ValueError("Predictions CSV must contain case_id,prediction")
+        prediction_rows = list(prediction_reader)
     if len({r["case_id"] for r in prediction_rows}) != len(prediction_rows):
         raise ValueError("Prediction case_id values must be unique")
     predictions = {r["case_id"]: r["prediction"] for r in prediction_rows}

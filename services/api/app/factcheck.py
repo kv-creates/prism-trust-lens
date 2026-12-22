@@ -6,14 +6,19 @@ from urllib.parse import urlparse
 import httpx
 
 CLAIMS_SEARCH_URL = "https://factchecktools.googleapis.com/v1alpha1/claims:search"
+MAX_QUERY_CHARACTERS = 500
 
 
 class FactCheckUnavailable(Exception):
     """Provider configuration, transport, or response was unavailable."""
 
 
-def _clean_date(value: str | None) -> str | None:
-    if not value:
+def _text(value: Any, default: str) -> str:
+    return value if isinstance(value, str) and value.strip() else default
+
+
+def _clean_date(value: Any) -> str | None:
+    if not isinstance(value, str) or not value:
         return None
     try:
         return date.fromisoformat(value[:10]).isoformat()
@@ -38,12 +43,18 @@ def normalize_claim_reviews(payload: dict[str, Any]) -> list[dict[str, str | Non
             if not isinstance(review, dict):
                 continue
             url = review.get("url")
-            if not isinstance(url, str) or urlparse(url).scheme != "https":
+            if not isinstance(url, str):
                 continue
+            parsed = urlparse(url)
+            if parsed.scheme != "https" or not parsed.netloc:
+                continue
+            publisher = review.get("publisher")
+            publisher_name = publisher.get("name") if isinstance(publisher, dict) else None
             results.append({
-                "title": str(review.get("title") or claim.get("text") or "Untitled fact-check"),
-                "publisher": str((review.get("publisher") or {}).get("name") or "Unknown publisher"),
-                "rating": str(review.get("textualRating") or "Rating not provided by publisher"),
+                "title": _text(review.get("title"), _text(claim.get("text"), "Untitled fact-check")),
+                "publisher": _text(publisher_name, "Unknown publisher"),
+                # Publisher-provided rating text only; never converted to a PRISM truth label.
+                "rating": _text(review.get("textualRating"), "Rating not provided by publisher"),
                 "review_date": _clean_date(review.get("reviewDate")),
                 "url": url,
             })
@@ -79,4 +90,4 @@ def sanitize_query(text: str) -> str:
     text = re.sub(r"(?<!\w)(?:\+?\d[\d ()-]{7,}\d)(?!\w)", "[redacted number]", text)
     text = re.sub(r"\b(?:account|acct|upi)\s*(?:no\.?|number|id)?\s*[:#-]?\s*[\w.@-]{5,}",
                   "[redacted account]", text, flags=re.I)
-    return text.strip()[:500]
+    return text.strip()[:MAX_QUERY_CHARACTERS]
