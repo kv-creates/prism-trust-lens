@@ -1,6 +1,6 @@
 # PRISM QuickLens API
 
-This service implements the playbook's initial schema version 1.0 shape. The repository does not yet contain a frozen shared schema; confirm these fields with Krishna before Android integration. The API forwards the client risk label/signals and adds optional published fact-check evidence. It does not independently classify text or make truth judgments.
+This service implements the playbook's initial schema version 1.0 shape. The repository does not yet contain a frozen shared schema (`contracts/analysis-response.schema.json`); Krishna must confirm the shared API contract with Parth before Android integration, and Parth must not change field names unilaterally. The API forwards the client risk label/signals and adds optional published fact-check evidence. It does not independently classify text or make truth judgments.
 
 ## Run
 

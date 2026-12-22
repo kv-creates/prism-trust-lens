@@ -1,10 +1,13 @@
 import csv
+import json
+import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 
 import pytest
 
-from evaluate_model import evaluate
+from evaluate_model import compare, evaluate, metric_deltas
 
 
 def test_evaluator_reports_language_counts_and_metrics(tmp_path: Path):
@@ -108,3 +111,144 @@ def test_frozen_holdout_matches_documented_counts():
     assert counts == {("en", "scam"): 3, ("en", "benign"): 5,
                       ("hi", "scam"): 3, ("hi", "benign"): 5,
                       ("hinglish", "scam"): 3, ("hinglish", "benign"): 5}
+
+
+def write_holdout(path: Path):
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["case_id", "language", "label"])
+        writer.writeheader()
+        writer.writerows([
+            {"case_id": "e1", "language": "en", "label": "scam"},
+            {"case_id": "e2", "language": "en", "label": "benign"},
+            {"case_id": "h1", "language": "hi", "label": "scam"},
+            {"case_id": "h2", "language": "hi", "label": "benign"},
+        ])
+
+
+def write_predictions(path: Path, rows):
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["case_id", "prediction"])
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def paired_files(tmp_path: Path):
+    holdout = tmp_path / "holdout.csv"
+    baseline = tmp_path / "baseline.csv"
+    mitigated = tmp_path / "mitigated.csv"
+    write_holdout(holdout)
+    write_predictions(baseline, [
+        {"case_id": "e1", "prediction": "scam"},
+        {"case_id": "e2", "prediction": "scam"},
+        {"case_id": "h1", "prediction": "benign"},
+        {"case_id": "h2", "prediction": "benign"},
+    ])
+    write_predictions(mitigated, [
+        {"case_id": "e1", "prediction": "scam"},
+        {"case_id": "e2", "prediction": "benign"},
+        {"case_id": "h1", "prediction": "scam"},
+        {"case_id": "h2", "prediction": "benign"},
+    ])
+    return holdout, baseline, mitigated
+
+
+def test_compare_reports_both_models_counts_and_deltas(tmp_path: Path):
+    holdout, baseline, mitigated = paired_files(tmp_path)
+    result = compare(holdout, baseline, mitigated)
+    assert result["comparison"] == "baseline_vs_mitigated"
+    assert "not a fairness pass" in result["exploratory_note"]
+    assert "exploratory" in result["baseline"]["exploratory_note"].lower()
+    assert "exploratory" in result["mitigated"]["exploratory_note"].lower()
+
+    for model in ("baseline", "mitigated"):
+        assert result[model]["source_counts_by_language"] == {"en": 2, "hi": 2}
+        assert result[model]["overall"]["n"] == 4
+        assert set(result[model]["by_language"]) == {"en", "hi"}
+        for lang in ("en", "hi"):
+            counts = result[model]["by_language"][lang]
+            assert counts["n"] == 2
+            assert counts["tp"] + counts["fp"] + counts["tn"] + counts["fn"] == counts["n"]
+
+    assert result["baseline"]["overall"] == {"n": 4, "tp": 1, "fp": 1, "tn": 1, "fn": 1,
+                                             "precision": 0.5, "recall": 0.5, "f1": 0.5,
+                                             "fpr": 0.5, "fnr": 0.5}
+    assert result["mitigated"]["overall"] == {"n": 4, "tp": 2, "fp": 0, "tn": 2, "fn": 0,
+                                              "precision": 1.0, "recall": 1.0, "f1": 1.0,
+                                              "fpr": 0.0, "fnr": 0.0}
+    assert result["baseline"]["by_language"]["en"]["fp"] == 1
+    assert result["baseline"]["by_language"]["hi"]["fn"] == 1
+    assert result["mitigated"]["by_language"]["en"] == {"n": 2, "tp": 1, "fp": 0, "tn": 1, "fn": 0,
+                                                        "precision": 1.0, "recall": 1.0, "f1": 1.0,
+                                                        "fpr": 0.0, "fnr": 0.0}
+    assert result["mitigated"]["by_language"]["hi"] == result["mitigated"]["by_language"]["en"]
+
+    deltas = result["deltas_mitigated_minus_baseline"]
+    assert deltas["overall"] == {"precision": 0.5, "recall": 0.5, "f1": 0.5, "fpr": -0.5, "fnr": -0.5}
+    assert deltas["by_language"]["en"] == {"precision": 0.5, "recall": 0.0,
+                                           "f1": pytest.approx(1 / 3), "fpr": -1.0, "fnr": 0.0}
+    assert deltas["by_language"]["hi"] == {"precision": None, "recall": 1.0,
+                                           "f1": None, "fpr": 0.0, "fnr": -1.0}
+
+
+@pytest.mark.parametrize("which", ["baseline", "mitigated"])
+def test_compare_rejects_mismatched_case_ids(tmp_path: Path, which: str):
+    holdout, baseline, mitigated = paired_files(tmp_path)
+    target = baseline if which == "baseline" else mitigated
+    target.write_text("case_id,prediction\ne1,scam\ne2,benign\nh1,benign\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="exactly one row"):
+        compare(holdout, baseline, mitigated)
+
+    target.write_text("case_id,prediction\ne1,scam\ne2,benign\nh1,benign\nh2,benign\nextra,scam\n",
+                      encoding="utf-8")
+    with pytest.raises(ValueError, match="unexpected: \\['extra'\\]"):
+        compare(holdout, baseline, mitigated)
+
+
+@pytest.mark.parametrize("which", ["baseline", "mitigated"])
+def test_compare_rejects_duplicate_case_ids(tmp_path: Path, which: str):
+    holdout, baseline, mitigated = paired_files(tmp_path)
+    target = baseline if which == "baseline" else mitigated
+    target.write_text("case_id,prediction\ne1,scam\ne1,benign\nh1,benign\nh2,benign\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="unique"):
+        compare(holdout, baseline, mitigated)
+
+
+@pytest.mark.parametrize("which", ["baseline", "mitigated"])
+def test_compare_rejects_invalid_labels(tmp_path: Path, which: str):
+    holdout, baseline, mitigated = paired_files(tmp_path)
+    target = baseline if which == "baseline" else mitigated
+    target.write_text("case_id,prediction\ne1,scam\ne2,benign\nh1,unknown\nh2,benign\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="scam or benign"):
+        compare(holdout, baseline, mitigated)
+
+
+def test_metric_deltas_are_none_when_undefined():
+    baseline = {"overall": {"precision": None, "recall": 0.0, "f1": None, "fpr": 0.0, "fnr": 1.0},
+                "by_language": {"en": {"precision": None, "recall": 0.0, "f1": None,
+                                       "fpr": 0.0, "fnr": 1.0}}}
+    mitigated = {"overall": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "fpr": 0.0, "fnr": 0.0},
+                 "by_language": {"en": {"precision": 1.0, "recall": 1.0, "f1": 1.0,
+                                        "fpr": 0.0, "fnr": 0.0}}}
+    assert metric_deltas(baseline, mitigated) == {
+        "overall": {"precision": None, "recall": 1.0, "f1": None, "fpr": 0.0, "fnr": -1.0},
+        "by_language": {"en": {"precision": None, "recall": 1.0, "f1": None,
+                               "fpr": 0.0, "fnr": -1.0}},
+    }
+
+
+def test_cli_comparison_mode(tmp_path: Path):
+    holdout, baseline, mitigated = paired_files(tmp_path)
+    script = Path(__file__).with_name("evaluate_model.py")
+    proc = subprocess.run(
+        [sys.executable, str(script), "--holdout", str(holdout),
+         "--baseline", str(baseline), "--mitigated", str(mitigated)],
+        capture_output=True, text=True, check=True,
+    )
+    assert json.loads(proc.stdout)["deltas_mitigated_minus_baseline"]["overall"]["f1"] == 0.5
+
+    invalid = subprocess.run(
+        [sys.executable, str(script), "--baseline", str(baseline)],
+        capture_output=True, text=True,
+    )
+    assert invalid.returncode == 2
+    assert "--mitigated" in invalid.stderr

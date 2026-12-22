@@ -2,4 +2,24 @@
 
 The synthetic holdout has 24 cases: 8 English, 8 Hindi (Devanagari), and 8 Hinglish. Each language slice has three scam and five benign examples (9 scam and 15 benign overall), so class balance is uneven. This is a small, synthetic feasibility set, so language comparisons are exploratory and do not establish real-world performance or fairness.
 
-No model prediction file was supplied when this report was drafted. Precision, recall, F1, confusion matrix, false-positive rate, and false-negative rate are therefore **not measured**. Run `python tests/parth/evaluate_model.py predictions.csv` after Krishna supplies one frozen prediction per case. Do not tune on this holdout. The resulting output reports all requested metrics overall and by language with sample counts.
+No model prediction file was supplied when this report was drafted. Precision, recall, F1, confusion matrix, false-positive rate, and false-negative rate are therefore **not measured**. Run the evaluator only after Krishna supplies one frozen prediction per case (`case_id,prediction` with `scam` or `benign`). Do not tune on this holdout.
+
+## Single-model evaluation
+
+```powershell
+python tests/parth/evaluate_model.py predictions.csv
+```
+
+Output reports overall and per-language sample counts (`n`), confusion-matrix counts (`tp`, `fp`, `tn`, `fn`), precision, recall, F1, FPR, and FNR, plus `source_counts_by_language`. Metrics that have no positive/negative denominator are reported as `null` rather than fabricated.
+
+## Paired baseline vs mitigated evaluation (v1 / v2)
+
+Run both frozen prediction sets through the same untouched holdout:
+
+```powershell
+python tests/parth/evaluate_model.py --baseline v1_predictions.csv --mitigated v2_predictions.csv
+```
+
+The output contains `baseline` and `mitigated` summaries (each with overall and per-language sample counts, confusion-matrix counts, and all metrics) and `deltas_mitigated_minus_baseline` with `overall` and `by_language` entries for `precision`, `recall`, `f1`, `fpr`, and `fnr`. Positive deltas improve precision/recall/F1; negative deltas improve FPR/FNR. A delta is `null` if either underlying metric is undefined. Both files must contain the exact same unique holdout `case_id` values and only `scam`/`benign` labels; otherwise the evaluator raises an error.
+
+These 8-case language slices are exploratory feasibility checks, **not a fairness pass** and not evidence of real-world model quality. Record model versions and the documented mitigation applied to training data alongside any output. Unit-test CSV fixtures under `tests/parth/test_evaluate_model.py` are temporary test inputs, not model predictions or measured results.
