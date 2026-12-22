@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from evaluate_model import compare, evaluate, metric_deltas
+from evaluate_model import compare, evaluate, load_holdout, metric_deltas
 
 
 def test_evaluator_reports_language_counts_and_metrics(tmp_path: Path):
@@ -113,6 +113,46 @@ def test_evaluator_rejects_blank_or_malformed_prediction_rows(tmp_path: Path, co
     predictions.write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match=re.escape(expected_message)):
         evaluate(holdout, predictions)
+
+
+@pytest.mark.parametrize("header", [
+    "case_id,prediction,confidence",
+    "case_id,prediction,prediction",
+    "case_id,prediction,",
+])
+def test_evaluator_rejects_unexpected_or_duplicate_prediction_headers(tmp_path: Path, header: str):
+    holdout = tmp_path / "holdout.csv"
+    predictions = tmp_path / "predictions.csv"
+    holdout.write_text("case_id,language,label\na,en,scam\n", encoding="utf-8")
+    predictions.write_text(f"{header}\na,scam\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Predictions CSV has (unexpected columns|duplicate column names)"):
+        evaluate(holdout, predictions)
+
+
+@pytest.mark.parametrize("header,expected_message", [
+    ("case_id,language,label,notes", "Holdout CSV has unexpected columns: notes"),
+    ("case_id,language,label,case_id", "Holdout CSV has duplicate column names: case_id"),
+    ("case_id,language,label,", "Holdout CSV has unexpected columns: "),
+])
+def test_evaluator_rejects_unexpected_or_duplicate_holdout_headers(
+    tmp_path: Path, header: str, expected_message: str
+):
+    holdout = tmp_path / "holdout.csv"
+    predictions = tmp_path / "predictions.csv"
+    holdout.write_text(f"{header}\na,en,scam\n", encoding="utf-8")
+    predictions.write_text("case_id,prediction\na,scam\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=re.escape(expected_message)):
+        evaluate(holdout, predictions)
+
+
+def test_real_holdout_loads_with_all_supported_columns():
+    holdout_path = Path(__file__).with_name("blind_synthetic_holdout.csv")
+    rows, holdout = load_holdout(holdout_path)
+    assert len(rows) == len(holdout) == 24
+    assert set(rows[0]) == {"case_id", "language", "text", "label", "scenario_family"}
+    assert rows[0]["case_id"] == "EN001"
+    assert rows[0]["label"] == "scam"
+    assert rows[0]["language"] == "en"
 
 
 @pytest.mark.parametrize("which", ["baseline", "mitigated"])

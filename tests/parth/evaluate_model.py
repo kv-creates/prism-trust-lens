@@ -9,11 +9,14 @@ Paired baseline vs mitigated comparison (same frozen holdout):
 import argparse
 import csv
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 VALID_LABELS = {"scam", "benign"}
 METRIC_KEYS = ("precision", "recall", "f1", "fpr", "fnr")
+PREDICTION_COLUMNS = ("case_id", "prediction")
+HOLDOUT_REQUIRED_COLUMNS = ("case_id", "language", "label")
+HOLDOUT_ALLOWED_COLUMNS = frozenset({"case_id", "language", "text", "label", "scenario_family"})
 EXPLORATORY_NOTE = (
     "Small synthetic holdout only. Per-language slices are exploratory, are not a fairness pass, "
     "and do not establish real-world performance."
@@ -34,11 +37,20 @@ def score(rows):
             "fnr": fn / (fn + tp) if fn + tp else None}
 
 
-def _read_rows(path: Path, required_fields: set[str], label: str) -> list[dict]:
+def _read_rows(path: Path, required_columns: tuple[str, ...], allowed_columns: frozenset[str],
+               label: str) -> list[dict]:
     with path.open(encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
-        if not required_fields.issubset(reader.fieldnames or []):
-            raise ValueError(f"{label} CSV must contain {','.join(sorted(required_fields))}")
+        fieldnames = reader.fieldnames or []
+        duplicates = sorted(name for name, count in Counter(fieldnames).items() if count > 1)
+        if duplicates:
+            raise ValueError(f"{label} CSV has duplicate column names: {', '.join(duplicates)}")
+        missing = [name for name in required_columns if name not in fieldnames]
+        if missing:
+            raise ValueError(f"{label} CSV must contain {','.join(sorted(required_columns))}")
+        unexpected = sorted(set(fieldnames) - allowed_columns)
+        if unexpected:
+            raise ValueError(f"{label} CSV has unexpected columns: {', '.join(unexpected)}")
         rows = list(reader)
     for row in rows:
         if None in row:
@@ -54,7 +66,7 @@ def _required_text(row: dict, key: str, label: str, field: str) -> str:
 
 
 def load_holdout(holdout_path: Path):
-    rows = _read_rows(holdout_path, {"case_id", "language", "label"}, "Holdout")
+    rows = _read_rows(holdout_path, HOLDOUT_REQUIRED_COLUMNS, HOLDOUT_ALLOWED_COLUMNS, "Holdout")
     holdout = {}
     for row in rows:
         case_id = _required_text(row, "case_id", "Holdout CSV", "case_id")
@@ -69,7 +81,7 @@ def load_holdout(holdout_path: Path):
 
 
 def load_predictions(predictions_path: Path, expected_ids: set[str]) -> dict[str, str]:
-    rows = _read_rows(predictions_path, {"case_id", "prediction"}, "Predictions")
+    rows = _read_rows(predictions_path, PREDICTION_COLUMNS, frozenset(PREDICTION_COLUMNS), "Predictions")
     predictions = {}
     for row in rows:
         case_id = _required_text(row, "case_id", "Predictions CSV", "case_id")
