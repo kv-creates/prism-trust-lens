@@ -16,7 +16,33 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 `GET /health` returns service status. `POST /v1/analyze` accepts extracted user-selected text, language, mode, scan ID, and local risk. Unknown fields, blank required strings, and invalid enum values return HTTP 422; text over `PRISM_MAX_TEXT_CHARACTERS` (default 5000) returns HTTP 413. Offline mode skips lookup. Missing key, timeout, quota, malformed response, or provider errors produce `unavailable`; no results produce `no_match`, which means only that no matching published review was found. Either way the client-provided risk result is preserved. A publisher rating is returned verbatim and is never converted to a PRISM truth label.
 
-The request body, raw text, and API key are not logged. The service does not retain submitted text. External lookup sends at most 500 characters of redacted query text. Use HTTPS for remote deployments; localhost is intended for local integration only.
+The request body, raw text, and API key are not logged. The service does not retain submitted text. External lookup sends at most 500 characters of redacted query text.
+
+## Local development and Android emulator integration
+
+The API binds to `127.0.0.1` by default when run with `uvicorn app.main:app --host 127.0.0.1 --port 8000`. That local loopback address is reachable from the host machine only.
+
+From the development host, check health:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+
+An Android emulator uses `10.0.2.2` to reach services running on the development machine's loopback interface. Bind the development server to all interfaces so the emulator can connect:
+
+```powershell
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Then reach the API from the emulator at:
+
+```text
+http://10.0.2.2:8000/health
+```
+
+This `0.0.0.0` bind is **development-only**: it exposes the local API on every network interface of the development machine. Do not use it as a public deployment configuration. For remote deployment, use HTTPS, restrict bind addresses, and add operational access controls. A physical Android device needs the development machine's LAN IP address (for example `http://<dev-machine-lan-ip>:8000/health`) and suitable local network/firewall setup; Android integration has not been tested against a physical device.
+
+No CORS configuration or other server code changes are added here unless a concrete integration need is demonstrated.
 
 ## Illustrative examples
 
