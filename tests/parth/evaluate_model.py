@@ -34,32 +34,50 @@ def score(rows):
             "fnr": fn / (fn + tp) if fn + tp else None}
 
 
+def _read_rows(path: Path, required_fields: set[str], label: str) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        if not required_fields.issubset(reader.fieldnames or []):
+            raise ValueError(f"{label} CSV must contain {','.join(sorted(required_fields))}")
+        rows = list(reader)
+    for row in rows:
+        if None in row:
+            raise ValueError(f"{label} CSV row has unexpected extra columns")
+    return rows
+
+
+def _required_text(row: dict, key: str, label: str, field: str) -> str:
+    value = row.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} {field} must not be blank or missing")
+    return value.strip()
+
+
 def load_holdout(holdout_path: Path):
-    with holdout_path.open(encoding="utf-8", newline="") as f:
-        holdout_reader = csv.DictReader(f)
-        if not {"case_id", "language", "label"}.issubset(holdout_reader.fieldnames or []):
-            raise ValueError("Holdout CSV must contain case_id,language,label")
-        holdout_rows = list(holdout_reader)
-    if len({r["case_id"] for r in holdout_rows}) != len(holdout_rows):
-        raise ValueError("Holdout case_id values must be unique")
-    if any(r["label"] not in VALID_LABELS for r in holdout_rows):
-        raise ValueError("Holdout label must be scam or benign")
-    if any(not (r["language"] or "").strip() for r in holdout_rows):
-        raise ValueError("Holdout language must not be blank")
-    return holdout_rows, {r["case_id"]: r for r in holdout_rows}
+    rows = _read_rows(holdout_path, {"case_id", "language", "label"}, "Holdout")
+    holdout = {}
+    for row in rows:
+        case_id = _required_text(row, "case_id", "Holdout CSV", "case_id")
+        if case_id in holdout:
+            raise ValueError("Holdout case_id values must be unique")
+        language = _required_text(row, "language", "Holdout CSV", "language")
+        label = _required_text(row, "label", "Holdout CSV", "label")
+        if label not in VALID_LABELS:
+            raise ValueError("Holdout label must be scam or benign")
+        holdout[case_id] = {**row, "case_id": case_id, "language": language, "label": label}
+    return list(holdout.values()), holdout
 
 
 def load_predictions(predictions_path: Path, expected_ids: set[str]) -> dict[str, str]:
-    with predictions_path.open(encoding="utf-8", newline="") as f:
-        prediction_reader = csv.DictReader(f)
-        if not {"case_id", "prediction"}.issubset(prediction_reader.fieldnames or []):
-            raise ValueError("Predictions CSV must contain case_id,prediction")
-        prediction_rows = list(prediction_reader)
-    if len({r["case_id"] for r in prediction_rows}) != len(prediction_rows):
-        raise ValueError("Prediction case_id values must be unique")
-    predictions = {r["case_id"]: r["prediction"] for r in prediction_rows}
-    missing = sorted(expected_ids - set(predictions))
-    extra = sorted(set(predictions) - expected_ids)
+    rows = _read_rows(predictions_path, {"case_id", "prediction"}, "Predictions")
+    predictions = {}
+    for row in rows:
+        case_id = _required_text(row, "case_id", "Predictions CSV", "case_id")
+        if case_id in predictions:
+            raise ValueError("Prediction case_id values must be unique")
+        predictions[case_id] = _required_text(row, "prediction", "Predictions CSV", "prediction")
+    missing = sorted(expected_ids - set(predictions), key=str)
+    extra = sorted(set(predictions) - expected_ids, key=str)
     if missing or extra:
         raise ValueError(
             "Predictions must contain exactly one row for every holdout case_id "

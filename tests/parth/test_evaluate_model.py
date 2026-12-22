@@ -1,5 +1,6 @@
 import csv
 import json
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -73,6 +74,72 @@ def test_evaluator_rejects_duplicate_holdout_cases(tmp_path: Path):
     predictions.write_text("case_id,prediction\na,scam\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Holdout case_id"):
         evaluate(holdout, predictions)
+
+
+@pytest.mark.parametrize("content,expected_message", [
+    ("case_id,language,label\n,en,scam\n", "Holdout CSV case_id must not be blank or missing"),
+    ("case_id,language,label\n   ,en,scam\n", "Holdout CSV case_id must not be blank or missing"),
+    ("case_id,language,label\n,,\n", "Holdout CSV case_id must not be blank or missing"),
+    ("case_id,language,label\na,,scam\n", "Holdout CSV language must not be blank or missing"),
+    ("case_id,language,label\na,  ,scam\n", "Holdout CSV language must not be blank or missing"),
+    ("case_id,language,label\na\n", "Holdout CSV language must not be blank or missing"),
+    ("case_id,language,label\na,en,\n", "Holdout CSV label must not be blank or missing"),
+    ("case_id,language,label\na,en,  \n", "Holdout CSV label must not be blank or missing"),
+    ("case_id,language,label\na,en\n", "Holdout CSV label must not be blank or missing"),
+    ("case_id,language,label\na,en,scam,extra\n", "Holdout CSV row has unexpected extra columns"),
+])
+def test_evaluator_rejects_blank_or_malformed_holdout_rows(tmp_path: Path, content: str, expected_message: str):
+    holdout = tmp_path / "holdout.csv"
+    predictions = tmp_path / "predictions.csv"
+    holdout.write_text(content, encoding="utf-8")
+    predictions.write_text("case_id,prediction\na,scam\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=re.escape(expected_message)):
+        evaluate(holdout, predictions)
+
+
+@pytest.mark.parametrize("content,expected_message", [
+    ("case_id,prediction\n,scam\n", "Predictions CSV case_id must not be blank or missing"),
+    ("case_id,prediction\n   ,scam\n", "Predictions CSV case_id must not be blank or missing"),
+    ("case_id,prediction\n,\n", "Predictions CSV case_id must not be blank or missing"),
+    ("case_id,prediction\na,\n", "Predictions CSV prediction must not be blank or missing"),
+    ("case_id,prediction\na,  \n", "Predictions CSV prediction must not be blank or missing"),
+    ("case_id,prediction\na\n", "Predictions CSV prediction must not be blank or missing"),
+    ("case_id,prediction\na,scam,extra\n", "Predictions CSV row has unexpected extra columns"),
+])
+def test_evaluator_rejects_blank_or_malformed_prediction_rows(tmp_path: Path, content: str, expected_message: str):
+    holdout = tmp_path / "holdout.csv"
+    predictions = tmp_path / "predictions.csv"
+    holdout.write_text("case_id,language,label\na,en,scam\n", encoding="utf-8")
+    predictions.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match=re.escape(expected_message)):
+        evaluate(holdout, predictions)
+
+
+@pytest.mark.parametrize("which", ["baseline", "mitigated"])
+@pytest.mark.parametrize("content,expected_message", [
+    ("case_id,prediction\n,scam\ne2,benign\nh1,benign\nh2,benign\n",
+     "Predictions CSV case_id must not be blank or missing"),
+    ("case_id,prediction\ne1,scam\ne2,\nh1,benign\nh2,benign\n",
+     "Predictions CSV prediction must not be blank or missing"),
+    ("case_id,prediction\ne1,scam\ne2,benign\nh1,benign\nh2\n",
+     "Predictions CSV prediction must not be blank or missing"),
+])
+def test_compare_rejects_blank_or_malformed_rows_without_type_error(
+    tmp_path: Path, which: str, content: str, expected_message: str
+):
+    holdout, baseline, mitigated = paired_files(tmp_path)
+    target = baseline if which == "baseline" else mitigated
+    target.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match=re.escape(expected_message)):
+        compare(holdout, baseline, mitigated)
+
+
+def test_evaluator_rejects_blank_holdout_case_id_in_paired_mode(tmp_path: Path):
+    holdout, baseline, mitigated = paired_files(tmp_path)
+    holdout.write_text("case_id,language,label\n,en,scam\ne2,en,benign\nh1,hi,scam\nh2,hi,benign\n",
+                       encoding="utf-8")
+    with pytest.raises(ValueError, match="Holdout CSV case_id must not be blank or missing"):
+        compare(holdout, baseline, mitigated)
 
 
 def test_evaluator_reports_per_language_counts_and_metrics(tmp_path: Path):
