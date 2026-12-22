@@ -21,8 +21,14 @@ def score(rows):
 
 
 def evaluate(holdout_path: Path, predictions_path: Path):
-    with holdout_path.open(encoding="utf-8", newline="") as f: holdout = {r["case_id"]: r for r in csv.DictReader(f)}
-    with predictions_path.open(encoding="utf-8", newline="") as f: predictions = {r["case_id"]: r["prediction"] for r in csv.DictReader(f)}
+    with holdout_path.open(encoding="utf-8", newline="") as f: holdout_rows = list(csv.DictReader(f))
+    if len({r["case_id"] for r in holdout_rows}) != len(holdout_rows):
+        raise ValueError("Holdout case_id values must be unique")
+    holdout = {r["case_id"]: r for r in holdout_rows}
+    with predictions_path.open(encoding="utf-8", newline="") as f: prediction_rows = list(csv.DictReader(f))
+    if len({r["case_id"] for r in prediction_rows}) != len(prediction_rows):
+        raise ValueError("Prediction case_id values must be unique")
+    predictions = {r["case_id"]: r["prediction"] for r in prediction_rows}
     if set(predictions) != set(holdout):
         raise ValueError("Predictions must contain exactly one row for every holdout case_id")
     if any(value not in {"scam", "benign"} for value in predictions.values()):

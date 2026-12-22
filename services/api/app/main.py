@@ -23,7 +23,7 @@ async def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
         raise HTTPException(status_code=413, detail="Selected text exceeds the supported length")
 
     # Log only non-content metadata; never log submitted text or provider credentials.
-    logger.info("analysis_started scan_id=%s query_length=%d mode=%s", request.scan_id, len(request.text), request.mode)
+    logger.info("analysis_started query_length=%d mode=%s", len(request.text), request.mode)
     risk = Risk(
         label=request.client_risk.label,
         signals=[RiskSignal(code=signal, explanation="Reported by the on-device risk assessment")
@@ -47,6 +47,8 @@ async def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
             claim_check = ClaimCheck(status="unavailable", matches=[],
                                      explanation="Online fact-check lookup is currently unavailable.")
             limitations.append("Online evidence could not be checked; the local assessment remains available.")
+
+    logger.info("analysis_completed query_length=%d claim_status=%s", len(request.text), claim_check.status)
 
     return AnalyzeResponse(
         schema_version="1.0", scan_id=request.scan_id, risk=risk, claim_check=claim_check,

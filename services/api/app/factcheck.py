@@ -22,9 +22,21 @@ def _clean_date(value: str | None) -> str | None:
 
 
 def normalize_claim_reviews(payload: dict[str, Any]) -> list[dict[str, str | None]]:
+    if not isinstance(payload, dict):
+        raise ValueError("Fact-check response must be an object")
+    claims = payload.get("claims", [])
+    if not isinstance(claims, list):
+        raise ValueError("Fact-check claims must be a list")
     results = []
-    for claim in payload.get("claims", []):
-        for review in claim.get("claimReview", []):
+    for claim in claims:
+        if not isinstance(claim, dict):
+            continue
+        reviews = claim.get("claimReview", [])
+        if not isinstance(reviews, list):
+            continue
+        for review in reviews:
+            if not isinstance(review, dict):
+                continue
             url = review.get("url")
             if not isinstance(url, str) or urlparse(url).scheme != "https":
                 continue
@@ -39,15 +51,16 @@ def normalize_claim_reviews(payload: dict[str, Any]) -> list[dict[str, str | Non
 
 
 class GoogleFactCheckClient:
-    def __init__(self, api_key: str | None, timeout: float = 4.0):
+    def __init__(self, api_key: str | None, timeout: float = 4.0, transport: httpx.AsyncBaseTransport | None = None):
         self.api_key = api_key
         self.timeout = timeout
+        self.transport = transport
 
     async def search(self, query: str, language: str) -> list[dict[str, str | None]]:
         if not self.api_key:
             raise FactCheckUnavailable("Fact-check provider is not configured")
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as client:
                 response = await client.get(CLAIMS_SEARCH_URL, params={
                     "query": sanitize_query(query),
                     "languageCode": language,
@@ -56,7 +69,7 @@ class GoogleFactCheckClient:
                 })
             response.raise_for_status()
             return normalize_claim_reviews(response.json())
-        except (httpx.HTTPError, ValueError) as exc:
+        except (httpx.HTTPError, ValueError, TypeError, AttributeError) as exc:
             raise FactCheckUnavailable("Fact-check provider request failed") from exc
 
 

@@ -1,7 +1,10 @@
+import asyncio
+
+import httpx
 from fastapi.testclient import TestClient
 
 from app.main import app, factcheck_client
-from app.factcheck import FactCheckUnavailable, normalize_claim_reviews, sanitize_query
+from app.factcheck import FactCheckUnavailable, GoogleFactCheckClient, normalize_claim_reviews, sanitize_query
 
 client = TestClient(app)
 
@@ -51,3 +54,28 @@ def test_normalizes_review_and_rejects_non_https_url():
 def test_external_query_redacts_common_identifiers():
     cleaned = sanitize_query("Contact 555-123-4567 or person@example.com UPI ID abc12345")
     assert "555-123-4567" not in cleaned and "person@example.com" not in cleaned and "abc12345" not in cleaned
+
+
+def test_provider_sends_redacted_query_and_normalizes_result():
+    async def handler(request):
+        assert "555-123-4567" not in request.url.params["query"]
+        assert request.url.params["key"] == "server-only-test-key"
+        return httpx.Response(200, json={"claims": [{"text": "claim", "claimReview": [
+            {"title": "Review", "publisher": {"name": "Publisher"}, "textualRating": "Mixed",
+             "reviewDate": "2026-02-03", "url": "https://publisher.example/review"}]}]})
+    transport = httpx.MockTransport(handler)
+    client = GoogleFactCheckClient("server-only-test-key", transport=transport)
+    result = asyncio.run(client.search("Call 555-123-4567 about this claim", "en"))
+    assert result[0]["publisher"] == "Publisher"
+
+
+def test_malformed_provider_payload_is_unavailable():
+    async def handler(request):
+        return httpx.Response(200, json={"claims": "unexpected"})
+    client = GoogleFactCheckClient("test-key", transport=httpx.MockTransport(handler))
+    try:
+        asyncio.run(client.search("claim text", "en"))
+    except FactCheckUnavailable:
+        pass
+    else:
+        raise AssertionError("Malformed provider payload should be unavailable")

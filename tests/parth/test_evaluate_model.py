@@ -33,3 +33,12 @@ def test_evaluator_rejects_incomplete_predictions(tmp_path: Path):
     predictions.write_text("case_id,prediction\n", encoding="utf-8")
     with pytest.raises(ValueError, match="exactly one row"):
         evaluate(holdout, predictions)
+
+
+def test_evaluator_rejects_duplicate_predictions(tmp_path: Path):
+    holdout = tmp_path / "holdout.csv"
+    predictions = tmp_path / "predictions.csv"
+    holdout.write_text("case_id,language,label\na,en,scam\n", encoding="utf-8")
+    predictions.write_text("case_id,prediction\na,scam\na,benign\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="unique"):
+        evaluate(holdout, predictions)
