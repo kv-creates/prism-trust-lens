@@ -20,7 +20,7 @@ The request body, raw text, and API key are not logged. The service does not ret
 
 ## Local development and Android emulator integration
 
-The API binds to `127.0.0.1` by default when run with `uvicorn app.main:app --host 127.0.0.1 --port 8000`. That local loopback address is reachable from the host machine only.
+The API binds to `127.0.0.1` by default when run with `uvicorn app.main:app --host 127.0.0.1 --port 8000`. That local loopback address is reachable from the development host machine only.
 
 From the development host, check health:
 
@@ -28,19 +28,17 @@ From the development host, check health:
 Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-An Android emulator uses `10.0.2.2` to reach services running on the development machine's loopback interface. Bind the development server to all interfaces so the emulator can connect:
-
-```powershell
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-Then reach the API from the emulator at:
+An Android emulator treats `10.0.2.2` as an alias to the development host's loopback interface (`127.0.0.1`), so the emulator can reach the loopback-only server at:
 
 ```text
 http://10.0.2.2:8000/health
 ```
 
-This `0.0.0.0` bind is **development-only**: it exposes the local API on every network interface of the development machine. Do not use it as a public deployment configuration. For remote deployment, use HTTPS, restrict bind addresses, and add operational access controls. A physical Android device needs the development machine's LAN IP address (for example `http://<dev-machine-lan-ip>:8000/health`) and suitable local network/firewall setup; Android integration has not been tested against a physical device.
+No server bind change is required for emulator access; do not bind to `0.0.0.0` merely to reach an emulator.
+
+A physical Android device needs the development machine's LAN IP address (for example `http://<dev-machine-lan-ip>:8000/health`) and suitable local network/firewall setup. If a broader bind is used for physical-device testing, bind only as broadly as needed (for example `--host 0.0.0.0`), label it development-only, and understand that it exposes the local API on every network interface of the development machine. Do not use a `0.0.0.0` bind as a public deployment configuration.
+
+Android integration has not been tested against a physical device. For remote deployment, use HTTPS, restrict bind addresses, and add operational access controls.
 
 No CORS configuration or other server code changes are added here unless a concrete integration need is demonstrated.
 

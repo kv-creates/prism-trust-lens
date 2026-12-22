@@ -2,7 +2,7 @@
 
 The API is launched from `services/api` with `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`. Local base URL: `http://127.0.0.1:8000`; health endpoint: `/health`.
 
-For Android emulator development, bind to `0.0.0.0` and reach the API at `http://10.0.2.2:8000/health`. See the emulator, physical-device, and HTTPS-only remote deployment guidance in [`services/api/README.md`](../services/api/README.md#local-development-and-android-emulator-integration). This `0.0.0.0` bind is development-only; it is not a public deployment configuration. Android integration has not been tested against a physical device.
+For Android emulator development, the emulator reaches the loopback-only server through `10.0.2.2` as an alias to the development host's loopback interface (`127.0.0.1`); connect at `http://10.0.2.2:8000/health` without changing the server bind. See the emulator, physical-device, and HTTPS-only remote deployment guidance in [`services/api/README.md`](../services/api/README.md#local-development-and-android-emulator-integration). Android integration has not been tested against a physical device.
 
 Set `PRISM_FACTCHECK_API_KEY` in the server environment for live online checks. Without it, or on provider timeout/error, online lookup returns `unavailable`; offline mode returns `not_checked_offline`. No published result returns `no_match`, with an explicit statement that this does not prove the claim true. Invalid requests return HTTP 422 and oversized text returns HTTP 413; successful responses always preserve the client-provided risk result.
 
