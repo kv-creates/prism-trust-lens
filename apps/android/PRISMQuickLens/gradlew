@@ -1,12 +1,47 @@
-#!/usr/bin/env bash
+#!/usr/bin/env sh
+# Portable Gradle 8.2 bootstrap for PRISM QuickLens.
+set -eu
 
-# Gradle wrapper script for PRISM QuickLens
-# Uses the locally installed Gradle distribution
+VERSION="8.2"
+EXPECTED_SHA256="38f66cd6eef217b4c35855bb11ea4e9fbc53594ccccb5fb82dfd317ef8c2c5a3"
+USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
+BOOTSTRAP_DIR="$USER_HOME/prism-bootstrap"
+INSTALL_DIR="$BOOTSTRAP_DIR/gradle-$VERSION"
 
-APP_HOME=$(cd "$(dirname "$0")" && pwd)
-GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
+if [ -x "$INSTALL_DIR/bin/gradle" ]; then
+  exec "$INSTALL_DIR/bin/gradle" "$@"
+fi
 
-# Use locally installed Gradle 8.2
-GRADLE_CMD="/c/Users/Owner/AppData/Local/Gradle/gradle-8.2/bin/gradle"
+if command -v gradle >/dev/null 2>&1; then
+  if gradle --version 2>/dev/null | grep -q "^Gradle $VERSION$"; then
+    exec gradle "$@"
+  fi
+fi
 
-exec "$GRADLE_CMD" "$@"
+if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
+  echo "Gradle 8.2 is not installed. Install Gradle 8.2 or provide curl and unzip to bootstrap it." >&2
+  exit 1
+fi
+
+mkdir -p "$BOOTSTRAP_DIR"
+ZIP_PATH="$BOOTSTRAP_DIR/gradle-$VERSION-bin.zip"
+curl --fail --location --retry 3 "https://services.gradle.org/distributions/gradle-$VERSION-bin.zip" --output "$ZIP_PATH"
+
+if command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL_SHA256="$(sha256sum "$ZIP_PATH" | awk '{print $1}')"
+elif command -v shasum >/dev/null 2>&1; then
+  ACTUAL_SHA256="$(shasum -a 256 "$ZIP_PATH" | awk '{print $1}')"
+else
+  echo "Neither sha256sum nor shasum is available; refusing to run an unverified Gradle download." >&2
+  exit 1
+fi
+
+if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+  echo "Gradle distribution checksum mismatch; refusing to execute it." >&2
+  rm -f "$ZIP_PATH"
+  exit 1
+fi
+
+unzip -q -o "$ZIP_PATH" -d "$BOOTSTRAP_DIR"
+rm -f "$ZIP_PATH"
+exec "$INSTALL_DIR/bin/gradle" "$@"
