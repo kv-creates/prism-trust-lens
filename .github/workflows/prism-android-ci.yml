@@ -1,4 +1,4 @@
-name: PRISM QuickLens Android CI
+name: PRISM QuickLens CI
 
 on:
   push:
@@ -6,12 +6,20 @@ on:
       - feat/krishna-quicklens
     paths:
       - "apps/android/PRISMQuickLens/**"
+      - "services/api/**"
+      - "docs/**"
+      - "reports/**"
+      - "README.md"
       - ".github/workflows/prism-android-ci.yml"
   pull_request:
     branches:
       - main
     paths:
       - "apps/android/PRISMQuickLens/**"
+      - "services/api/**"
+      - "docs/**"
+      - "reports/**"
+      - "README.md"
       - ".github/workflows/prism-android-ci.yml"
   workflow_dispatch:
 
@@ -48,3 +56,23 @@ jobs:
           path: apps/android/PRISMQuickLens/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  backend:
+    name: Test FastAPI verification scaffold
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend dependencies
+        working-directory: services/api
+        run: python -m pip install -r requirements.txt
+
+      - name: Run API tests
+        working-directory: services/api
+        run: pytest -q
