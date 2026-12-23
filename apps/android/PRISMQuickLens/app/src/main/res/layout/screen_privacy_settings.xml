@@ -42,7 +42,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Core assessment runs on your device by default"
+                android:text="Offline assessment is the active path in this build; online evidence provider is not connected."
                 android:textSize="14sp"
                 android:textColor="@color/onSurfaceVariant"
                 android:layout_marginTop="4dp" />

@@ -316,14 +316,17 @@ class MainActivity : AppCompatActivity() {
         btnScan.setOnClickListener { showContentSelection() }
         btnHistory.setOnClickListener { showScanHistory() }
         btnSettings.setOnClickListener { showPrivacySettings() }
+
+        var applyingStoredLensState = true
+        coroutineScope.launch {
+            switchLens.isChecked = AppModule.settings().loadSettings().floatingLensEnabled
+            applyingStoredLensState = false
+        }
         switchLens.setOnCheckedChangeListener { _, isChecked ->
+            if (applyingStoredLensState) return@setOnCheckedChangeListener
             coroutineScope.launch {
                 AppModule.settings().setFloatingLensEnabled(isChecked)
-                if (isChecked) {
-                    startFloatingLensService()
-                } else {
-                    stopFloatingLensService()
-                }
+                if (isChecked) startFloatingLensService() else stopFloatingLensService()
             }
         }
     }
@@ -525,18 +528,24 @@ class MainActivity : AppCompatActivity() {
         evidenceLines.addAll(result.reasonCodes)
         tvEvidenceDetail.text = evidenceLines.joinToString("\n")
 
-        // Add action buttons
+        // Recommended actions are guidance, not inert buttons.
         llActions.removeAllViews()
         for (action in result.recommendedActions) {
-            val btn = Button(this)
-            btn.text = action
-            btn.setTextColor(ContextCompat.getColor(this, R.color.onPrimary))
+            val actionView = TextView(this).apply {
+                text = "•  $action"
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(this, R.color.onSurface))
+                val padding = (14 * resources.displayMetrics.density).toInt()
+                setPadding(padding, padding, padding, padding)
+                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_prism_option)
+                contentDescription = action
+            }
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            params.topMargin = 8
-            llActions.addView(btn, params)
+            params.topMargin = (8 * resources.displayMetrics.density).toInt()
+            llActions.addView(actionView, params)
         }
 
         btnDone.setOnClickListener { showHome() }
@@ -640,25 +649,25 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 withContext(Dispatchers.Main) {
-                    // Refresh current screen if on history
+                    Toast.makeText(this@MainActivity, "Scan history cleared.", Toast.LENGTH_SHORT).show()
                 }
             }
         }
 
-        switchOffline.setOnCheckedChangeListener { _, isChecked ->
-            coroutineScope.launch {
-                AppModule.settings().setOfflineModeEnabled(isChecked)
-            }
-        }
+        // This build has no live evidence provider; offline assessment is the only active path.
+        switchOffline.isChecked = true
+        switchOffline.isEnabled = false
 
+        var applyingStoredLensState = true
+        coroutineScope.launch {
+            switchLens.isChecked = AppModule.settings().loadSettings().floatingLensEnabled
+            applyingStoredLensState = false
+        }
         switchLens.setOnCheckedChangeListener { _, isChecked ->
+            if (applyingStoredLensState) return@setOnCheckedChangeListener
             coroutineScope.launch {
                 AppModule.settings().setFloatingLensEnabled(isChecked)
-                if (isChecked) {
-                    startFloatingLensService()
-                } else {
-                    stopFloatingLensService()
-                }
+                if (isChecked) startFloatingLensService() else stopFloatingLensService()
             }
         }
     }
