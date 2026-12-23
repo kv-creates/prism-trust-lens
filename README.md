@@ -19,12 +19,12 @@ PRISM is an offline-first, user-controlled trust lens for suspicious digital con
 - **Local history and privacy settings:** Room and DataStore.
 - **Backend contract:** FastAPI health and verification endpoints return a transparent UNVERIFIED response until an evidence provider is configured.
 
-## Gemini-like interaction, with privacy boundaries
+## Contextual lens interaction, with privacy boundaries
 
 1. Enable the floating lens from PRISM Home and grant Android's “Display over other apps” permission.
 2. Tap the floating PRISM mark. A compact action panel appears above the current app.
-3. Choose **Select highlighted text**, **Choose image or screenshot**, or **Open PRISM**.
-4. For text in another app, long-press and select the text, then choose **PRISM** from Android's text-selection actions. If the host app does not expose PROCESS_TEXT, use its Share action or paste the text into PRISM.
+3. Choose **Paste or type text**, **Choose image or screenshot**, or **Open PRISM**.
+4. For selected text in another app, long-press and select the text, then choose **PRISM QuickLens** from Android's text-selection actions. This launches PRISM with the selected text on supported apps. If the host app does not expose PROCESS_TEXT, use its Share action or paste the text into PRISM.
 5. For screenshots, use the system picker and select the screenshot yourself.
 6. PRISM runs the available local assessment and shows what it could and could not assess.
 
@@ -112,6 +112,10 @@ Run the pipeline:
     python test_parity.py
 
 See reports/model-card.md for intended use, known limitations and evaluation context.
+
+## Round 1 submission package
+
+The concise technical brief is in [docs/ROUND1_SUBMISSION.md](docs/ROUND1_SUBMISSION.md). The 12-slide presentation should be submitted alongside the repository; it is provided separately as an editable PowerPoint file.
 
 ## Round 1 demo flow
 
