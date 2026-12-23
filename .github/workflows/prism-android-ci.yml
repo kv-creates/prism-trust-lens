@@ -23,6 +23,10 @@ on:
       - ".github/workflows/prism-android-ci.yml"
   workflow_dispatch:
 
+concurrency:
+  group: prism-quicklens-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
