@@ -100,13 +100,13 @@ class MainActivity : AppCompatActivity() {
 
         container = findViewById(R.id.container)
 
-        // Route explicit overlay actions, selected-text actions and share intents.
-        if (!handleLaunchAction(intent)) {
-            handleShareIntent(intent)
-            if (intent.action != Intent.ACTION_SEND &&
-                intent.action != Intent.ACTION_SEND_MULTIPLE &&
-                intent.action != Intent.ACTION_PROCESS_TEXT) {
-                showOnboarding()
+        // Route explicit overlay actions and incoming content before choosing a start screen.
+        if (!handleLaunchAction(intent) && !handleShareIntent(intent)) {
+            coroutineScope.launch {
+                val onboardingCompleted = AppModule.settings().hasCompletedOnboarding()
+                if (!isFinishing && !isDestroyed) {
+                    if (onboardingCompleted) showHome() else showOnboarding()
+                }
             }
         }
     }
@@ -156,7 +156,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleShareIntent(intent: Intent) {
+    private fun handleShareIntent(intent: Intent): Boolean {
         val action = intent.action
         val type = intent.type
 
@@ -164,7 +164,7 @@ class MainActivity : AppCompatActivity() {
             currentImageUri = null
             val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
             showOcrPreview(selected)
-            return
+            return true
         }
 
         if (action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE) {
@@ -173,7 +173,7 @@ class MainActivity : AppCompatActivity() {
                     if (text.isNotBlank()) {
                         currentImageUri = null
                         showOcrPreview(text)
-                        return
+                        return true
                     }
                 }
             }
@@ -186,10 +186,11 @@ class MainActivity : AppCompatActivity() {
                 sharedUri?.let { uri ->
                     currentImageUri = uri
                     showImagePreviewWithUri(uri)
-                    return
+                    return true
                 }
             }
         }
+        return false
     }
 
     private fun onImageSelected(uri: Uri?) {
@@ -356,8 +357,19 @@ class MainActivity : AppCompatActivity() {
         val btnGetStarted = view.findViewById<Button>(R.id.btnGetStarted)
         val btnSkip = view.findViewById<Button>(R.id.btnSkip)
 
-        btnGetStarted.setOnClickListener { showHome() }
-        btnSkip.setOnClickListener { showHome() }
+        btnGetStarted.setOnClickListener { completeOnboardingAndOpenHome() }
+        btnSkip.setOnClickListener { completeOnboardingAndOpenHome() }
+    }
+
+    private fun completeOnboardingAndOpenHome() {
+        coroutineScope.launch {
+            try {
+                AppModule.settings().setOnboardingCompleted(true)
+            } catch (_: Exception) {
+                // Continue into the app even if settings persistence is temporarily unavailable.
+            }
+            if (!isFinishing && !isDestroyed) showHome()
+        }
     }
 
     private fun showHome() {
