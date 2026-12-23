@@ -22,6 +22,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.ServiceCompat
@@ -47,6 +48,7 @@ class FloatingLensService : Service() {
     private var downWindowX = 0
     private var downWindowY = 0
     private var isDragging = false
+    private var pulseAnimator: ValueAnimator? = null
 
     private companion object {
         const val CHANNEL_ID = "prism_lens_channel"
@@ -122,47 +124,54 @@ class FloatingLensService : Service() {
         }
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
-        val bubble = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(5), dp(8), dp(5))
+        // A compact, assistant-like orb: the outer ring stays still while the inner
+        // gradient core breathes gently. The whole target remains easy to drag.
+        val bubble = FrameLayout(this).apply {
             background = GradientDrawable().apply {
-                cornerRadius = dp(22).toFloat()
-                setColor(Color.rgb(13, 27, 45))
-                setStroke(dp(1), Color.rgb(71, 210, 235))
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(1), Color.argb(210, 103, 232, 249))
             }
+            clipChildren = false
+            clipToPadding = false
             contentDescription = "PRISM contextual lens. Tap to open actions. Drag to reposition."
-            elevation = dp(14).toFloat()
+            elevation = dp(15).toFloat()
+        }
+        val orb = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(34, 211, 238), Color.rgb(91, 92, 230), Color.rgb(124, 82, 220))
+            ).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(1), Color.argb(220, 190, 245, 255))
+            }
+            elevation = dp(12).toFloat()
         }
         val mark = TextView(this).apply {
             text = "✦"
-            textSize = 25f
-            setTextColor(Color.rgb(103, 232, 249))
-            gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        val label = TextView(this).apply {
-            text = "PRISM"
-            textSize = 8f
-            letterSpacing = 0.12f
+            textSize = 28f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            contentDescription = "PRISM"
         }
-        bubble.addView(mark, LinearLayout.LayoutParams(dp(42), dp(35)))
-        bubble.addView(label, LinearLayout.LayoutParams(dp(42), dp(12)))
+        orb.addView(mark, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        bubble.addView(orb, FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER))
 
         val params = WindowManager.LayoutParams(
-            dp(58),
-            dp(58),
+            dp(66),
+            dp(66),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(14)
-            y = dp(220)
+            x = dp(12)
+            y = dp(216)
         }
 
         bubble.setOnTouchListener { _, event ->
@@ -203,6 +212,10 @@ class FloatingLensService : Service() {
                     isDragging = false
                     true
                 }
+                MotionEvent.ACTION_CANCEL -> {
+                    isDragging = false
+                    true
+                }
                 else -> true
             }
         }
@@ -212,16 +225,30 @@ class FloatingLensService : Service() {
         try {
             windowManager.addView(bubble, params)
             bubble.alpha = 0f
-            bubble.scaleX = 0.9f
-            bubble.scaleY = 0.9f
+            bubble.scaleX = 0.92f
+            bubble.scaleY = 0.92f
             bubble.animate()
                 .alpha(1f)
                 .scaleX(1f)
                 .scaleY(1f)
-                .setDuration(220)
+                .setDuration(260)
                 .setInterpolator(DecelerateInterpolator())
                 .start()
+
+            pulseAnimator?.cancel()
+            pulseAnimator = ValueAnimator.ofFloat(1f, 1.045f, 1f).apply {
+                duration = 2200L
+                repeatCount = ValueAnimator.INFINITE
+                addUpdateListener { animator ->
+                    val scale = animator.animatedValue as Float
+                    orb.scaleX = scale
+                    orb.scaleY = scale
+                }
+                start()
+            }
         } catch (_: Exception) {
+            pulseAnimator?.cancel()
+            pulseAnimator = null
             floatingLens = null
             lensParams = null
             stopSelf()
@@ -259,13 +286,17 @@ class FloatingLensService : Service() {
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(15), dp(17), dp(17))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(25).toFloat()
-                setColor(Color.rgb(14, 25, 42))
-                setStroke(dp(1), Color.rgb(49, 76, 101))
+            setPadding(dp(17), dp(16), dp(17), dp(15))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(17, 30, 49), Color.rgb(9, 18, 34))
+            ).apply {
+                cornerRadius = dp(27).toFloat()
+                setStroke(dp(1), Color.rgb(53, 83, 111))
             }
-            elevation = dp(20).toFloat()
+            elevation = dp(24).toFloat()
+            isClickable = true
+            isFocusable = true
             setOnTouchListener { _, event ->
                 if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
                     removeActionPanel()
@@ -280,55 +311,121 @@ class FloatingLensService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brand = TextView(this).apply {
-            text = "PRISM  /  QUICK LENS"
-            textSize = 10f
-            letterSpacing = 0.13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(103, 232, 249))
+        val logo = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(34, 211, 238), Color.rgb(103, 80, 220))
+            ).apply { cornerRadius = dp(12).toFloat() }
         }
+        logo.addView(TextView(this).apply {
+            text = "✦"
+            textSize = 19f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+        }, FrameLayout.LayoutParams(dp(36), dp(36)))
+        header.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
+
+        val brandStack = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        brandStack.addView(TextView(this).apply {
+            text = "PRISM QUICKLENS"
+            textSize = 10f
+            letterSpacing = 0.12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(224, 242, 254))
+        })
+        brandStack.addView(TextView(this).apply {
+            text = "YOUR PRIVATE TRUST LENS"
+            textSize = 8f
+            letterSpacing = 0.10f
+            setPadding(0, dp(3), 0, 0)
+            setTextColor(Color.rgb(125, 158, 184))
+        })
+        header.addView(brandStack, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
         val close = TextView(this).apply {
             text = "×"
-            textSize = 23f
+            textSize = 22f
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(166, 184, 202))
+            setTextColor(Color.rgb(173, 194, 213))
             contentDescription = "Close PRISM action panel"
-            setPadding(dp(9), 0, dp(2), 0)
+            background = RippleDrawable(
+                ColorStateList.valueOf(Color.argb(45, 255, 255, 255)),
+                GradientDrawable().apply {
+                    cornerRadius = dp(16).toFloat()
+                    setColor(Color.rgb(27, 43, 62))
+                },
+                null
+            )
             isClickable = true
             isFocusable = true
             setOnClickListener { removeActionPanel() }
         }
-        header.addView(brand, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(close)
+        header.addView(close, LinearLayout.LayoutParams(dp(36), dp(36)))
         panel.addView(header)
 
         panel.addView(TextView(this).apply {
             text = "What should we inspect?"
-            textSize = 19f
+            textSize = 21f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(Color.WHITE)
-            setPadding(0, dp(7), 0, dp(3))
+            setPadding(0, dp(17), 0, dp(4))
         })
         panel.addView(TextView(this).apply {
-            text = "Select text in its app and choose PRISM, or use one of these actions."
+            text = "Choose a source. PRISM only checks the content you send."
             textSize = 12f
-            setTextColor(Color.rgb(166, 184, 202))
-            setPadding(0, 0, 0, dp(8))
+            setTextColor(Color.rgb(164, 184, 204))
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(0, 0, 0, dp(10))
         })
 
-        addAction(panel, "Paste or type text", "Check a message or copied selection", MainActivity.ACTION_TEXT)
-        addAction(panel, "Choose image or screenshot", "Open the system photo picker", MainActivity.ACTION_IMAGE)
-        addAction(panel, "Open PRISM", "History, privacy and all inspection tools", MainActivity.ACTION_HOME)
+        addAction(panel, "Paste or type text", "Inspect a message or selected text", MainActivity.ACTION_TEXT, "Aa", Color.rgb(103, 232, 249))
+        addAction(panel, "Choose image or screenshot", "Read visible text with on-device OCR", MainActivity.ACTION_IMAGE, "▧", Color.rgb(167, 139, 250))
+        addAction(panel, "Open PRISM", "History, privacy and scan controls", MainActivity.ACTION_HOME, "⌂", Color.rgb(110, 231, 183))
+
+        val divider = View(this).apply {
+            setBackgroundColor(Color.rgb(41, 61, 82))
+        }
+        panel.addView(divider, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
+        ).apply { topMargin = dp(12) })
+
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, 0)
+        }
+        val privacyDot = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(52, 211, 153))
+            }
+        }
+        footer.addView(privacyDot, LinearLayout.LayoutParams(dp(7), dp(7)))
+        footer.addView(TextView(this).apply {
+            text = "ON-DEVICE CHECKS  •  YOU STAY IN CONTROL"
+            textSize = 8f
+            letterSpacing = 0.08f
+            setTextColor(Color.rgb(128, 157, 180))
+            setPadding(dp(7), 0, 0, 0)
+        })
+        panel.addView(footer)
 
         val metrics = resources.displayMetrics
-        val panelWidth = dp(304)
+        val panelWidth = min(dp(324), metrics.widthPixels - dp(24)).coerceAtLeast(dp(260))
         val maxX = max(dp(8), metrics.widthPixels - panelWidth - dp(8))
-        val x = min(max(dp(8), lensParams?.x ?: dp(12)), maxX)
-        val bubbleY = lensParams?.y ?: dp(220)
-        val estimatedPanelHeight = dp(300)
-        val belowY = bubbleY + dp(66)
-        val y = if (belowY + estimatedPanelHeight > metrics.heightPixels - dp(24)) {
-            max(dp(52), bubbleY - estimatedPanelHeight - dp(8))
+        val bubbleX = lensParams?.x ?: dp(12)
+        val bubbleY = lensParams?.y ?: dp(216)
+        val bubbleCenter = bubbleX + dp(33)
+        val x = (bubbleCenter - panelWidth / 2).coerceIn(dp(8), maxX)
+        val estimatedPanelHeight = dp(365)
+        val belowY = bubbleY + dp(72)
+        val maxBottom = metrics.heightPixels - dp(30)
+        val y = if (belowY + estimatedPanelHeight > maxBottom) {
+            max(dp(48), bubbleY - estimatedPanelHeight - dp(10))
         } else {
             belowY
         }
@@ -349,11 +446,15 @@ class FloatingLensService : Service() {
         try {
             windowManager.addView(panel, params)
             panel.alpha = 0f
-            panel.translationY = dp(10).toFloat()
+            panel.translationY = dp(12).toFloat()
+            panel.scaleX = 0.98f
+            panel.scaleY = 0.98f
             panel.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setDuration(210)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(230)
                 .setInterpolator(DecelerateInterpolator())
                 .start()
         } catch (_: Exception) {
@@ -361,17 +462,25 @@ class FloatingLensService : Service() {
         }
     }
 
-    private fun addAction(parent: LinearLayout, title: String, subtitle: String, action: String) {
+    private fun addAction(
+        parent: LinearLayout,
+        title: String,
+        subtitle: String,
+        action: String,
+        icon: String,
+        accent: Int
+    ) {
         val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(13), dp(12), dp(13), dp(12))
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(11), dp(10))
             val shape = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setColor(Color.rgb(24, 41, 62))
-                setStroke(dp(1), Color.rgb(42, 65, 88))
+                cornerRadius = dp(17).toFloat()
+                setColor(Color.rgb(23, 41, 62))
+                setStroke(dp(1), Color.rgb(43, 66, 89))
             }
             background = RippleDrawable(
-                ColorStateList.valueOf(Color.argb(50, 103, 232, 249)),
+                ColorStateList.valueOf(Color.argb(55, 103, 232, 249)),
                 shape,
                 null
             )
@@ -380,18 +489,45 @@ class FloatingLensService : Service() {
             contentDescription = "$title. $subtitle"
             setOnClickListener { openPrism(action) }
         }
-        row.addView(TextView(this).apply {
-            text = title
-            textSize = 14f
+
+        val iconTile = TextView(this).apply {
+            text = icon
+            textSize = if (icon == "Aa") 15f else 20f
+            gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
+            setTextColor(accent)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(13).toFloat()
+                setColor(Color.argb(28, Color.red(accent), Color.green(accent), Color.blue(accent)))
+                setStroke(dp(1), Color.argb(65, Color.red(accent), Color.green(accent), Color.blue(accent)))
+            }
+        }
+        row.addView(iconTile, LinearLayout.LayoutParams(dp(42), dp(42)))
+
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(11), 0, dp(5), 0)
+        }
+        labels.addView(TextView(this).apply {
+            text = title
+            textSize = 13f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(Color.WHITE)
         })
-        row.addView(TextView(this).apply {
+        labels.addView(TextView(this).apply {
             text = subtitle
-            textSize = 11f
-            setTextColor(Color.rgb(166, 184, 202))
+            textSize = 10f
+            setTextColor(Color.rgb(151, 174, 195))
             setPadding(0, dp(3), 0, 0)
         })
+        row.addView(labels, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(TextView(this).apply {
+            text = "›"
+            textSize = 24f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(104, 143, 171))
+        }, LinearLayout.LayoutParams(dp(18), dp(36)))
+
         parent.addView(
             row,
             LinearLayout.LayoutParams(
@@ -434,6 +570,8 @@ class FloatingLensService : Service() {
     }
 
     private fun hideFloatingLens() {
+        pulseAnimator?.cancel()
+        pulseAnimator = null
         if (::windowManager.isInitialized) {
             removeActionPanel(animated = false)
             floatingLens?.let {
