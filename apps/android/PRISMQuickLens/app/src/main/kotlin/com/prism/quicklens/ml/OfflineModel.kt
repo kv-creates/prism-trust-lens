@@ -20,6 +20,26 @@ import kotlin.math.absoluteValue
 import kotlin.math.exp
 import kotlin.math.sqrt
 
+// English stop words matching sklearn's stop_words="english"
+private val STOP_WORDS = setOf(
+    "a", "about", "above", "after", "again", "against", "all", "am", "an", "and",
+    "any", "are", "aren", "as", "at", "be", "because", "been", "before", "being",
+    "below", "between", "both", "but", "by", "can", "couldn", "did", "didn", "do",
+    "does", "doesn", "doing", "don", "down", "during", "each", "few", "for",
+    "from", "further", "had", "hadn", "has", "hasn", "have", "haven", "having",
+    "he", "her", "here", "hers", "herself", "him", "himself", "his", "how",
+    "i", "if", "in", "into", "is", "isn", "it", "its", "itself", "just", "me",
+    "more", "most", "mustn", "my", "myself", "no", "nor", "not", "of", "off",
+    "on", "once", "only", "or", "other", "ought", "our", "ours", "ourselves",
+    "out", "over", "own", "same", "shan", "she", "should", "shouldn", "so",
+    "some", "such", "than", "that", "the", "their", "theirs", "them",
+    "themselves", "then", "there", "these", "they", "this", "those", "through",
+    "to", "too", "under", "until", "up", "very", "was", "wasn", "we", "were",
+    "weren", "what", "when", "where", "which", "while", "who", "whom", "why",
+    "will", "won", "would", "wouldn", "you", "your", "yours", "yourself",
+    "yourselves"
+)
+
 data class ExportedModel(
     val version: String,
     val model_type: String,
@@ -60,7 +80,11 @@ class OfflineModel(private val assetManager: AssetManager?) {
 
     internal fun tokenize(text: String): List<String> {
         val lower = text.lowercase()
-        val words = lower.split(Regex("\\W+")).filter { it.isNotEmpty() }
+        // Match Python TfidfVectorizer default token pattern: (?u)\\b\\w\\w+\\b
+        // Only tokens with 2+ word characters, stop words removed
+        val words = lower.split(Regex("\\W+")).filter {
+            it.isNotEmpty() && it.length >= 2 && it !in STOP_WORDS
+        }
         val unigrams = words.toMutableList()
         val bigrams = words.zipWithNext { a, b -> "$a $b" }.toMutableList()
         return (unigrams + bigrams).distinct()
@@ -133,24 +157,29 @@ class ScanEngine(private val context: Context) {
             else -> RiskLevel.LOW_RISK
         }
 
+        // Only POSITIVE coefficients indicate scam risk.
+        // Negative coefficients decrease scam probability and must not be shown as indicators.
         val tokens = modelLoader.tokenize(text)
         val vocab = m.vocabulary
         val contributingTokens = tokens.filter { it in vocab }.toSet()
         val contributions = mutableMapOf<String, Double>()
         for (token in contributingTokens) {
             val coef = m.coefficients[token] ?: 0.0
-            if (coef.absoluteValue > 0.05) {
+            if (coef > 0.05) {
                 contributions[token] = coef
             }
         }
         val topReasons = contributions.entries
-            .sortedByDescending { it.value.absoluteValue }
+            .sortedByDescending { it.value }
             .take(5)
-            .map { "Key indicator: ${it.key} (weight: ${it.value.toString().take(4)})" }
+            .map { "Model indicator: ${it.key} (weight: ${it.value.toString().take(4)})" }
 
+        // Map scam risk to overall state independently of claim verification.
+        // MEDIUM_RISK means suspicious indicators exist, NOT that the claim is contradicted.
+        // LOW_RISK does not mean verified safe.
         val overallState = when (level) {
             RiskLevel.HIGH_RISK -> OverallState.HIGH_RISK
-            RiskLevel.MEDIUM_RISK -> OverallState.MISLEADING_CONTRADICTED
+            RiskLevel.MEDIUM_RISK -> OverallState.UNVERIFIED
             RiskLevel.LOW_RISK -> OverallState.UNVERIFIED
             RiskLevel.UNVERIFIED -> OverallState.UNVERIFIED
         }
