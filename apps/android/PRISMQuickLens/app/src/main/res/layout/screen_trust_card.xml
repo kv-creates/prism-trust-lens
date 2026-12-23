@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Trust Card"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:textColor="@color/onSurface" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@color/surfaceContainer"
+            android:padding="20dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Overall Risk Classification"
+                android:textSize="14sp"
+                android:textColor="@color/onSurfaceVariant" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tvOverallState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="UNVERIFIED"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/tertiary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Score: 0%"
+                    android:textSize="14sp"
+                    android:textColor="@color/onSurfaceVariant"
+                    android:layout_marginStart="16dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvEvidenceSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="No scan has been performed."
+                android:textSize="15sp"
+                android:textColor="@color/onSurfaceVariant"
+                android:layout_marginTop="16dp" />
+        </LinearLayout>
+
+        <!-- Dimension rows -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Media Authenticity: Not Assessed"
+            android:textSize="16sp"
+            android:textColor="@color/onSurface"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Not assessed for text-only input."
+            android:textSize="13sp"
+            android:textColor="@color/onSurfaceVariant"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Claim Credibility: Not Checked"
+            android:textSize="16sp"
+            android:textColor="@color/onSurface"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Not checked in offline mode."
+            android:textSize="13sp"
+            android:textColor="@color/onSurfaceVariant"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:id="@+id/tvScamRisk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Scam / Manipulation Risk: LOW_RISK"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/tvScamReasons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="13sp"
+            android:textColor="@color/onSurfaceVariant"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Media Provenance: Not Checked"
+            android:textSize="16sp"
+            android:textColor="@color/onSurface"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Missing provenance indicators do not indicate fakery."
+            android:textSize="13sp"
+            android:textColor="@color/onSurfaceVariant"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Evidence card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@color/surfaceContainer"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Evidence Explanation"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/onSurface" />
+
+            <TextView
+                android:id="@+id/tvEvidenceDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="15sp"
+                android:textColor="@color/onSurfaceVariant"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Recommended Actions"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/onSurface"
+            android:layout_marginTop="12dp" />
+
+        <LinearLayout
+            android:id="@+id/llActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="24dp" />
+
+        <Button
+            android:id="@+id/btnTrustCardDone"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Done"
+            android:textColor="@color/onSurface"
+            android:backgroundTint="@color/surfaceContainer" />
+
+    </LinearLayout>
+</ScrollView>

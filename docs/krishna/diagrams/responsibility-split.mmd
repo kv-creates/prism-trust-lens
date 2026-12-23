@@ -1,0 +1,37 @@
+flowchart LR
+    subgraph Krishna["Krishna — Android UI & Integration"]
+        K1[Android user interface (6 screens)]
+        K2[Floating lens overlay]
+        K3[Permission flow]
+        K4[Content & screen selection]
+        K5[Share-intent workflow]
+        K6[Scan preview & Trust Card]
+        K7[Offline/online settings UI]
+        K8[Local privacy controls]
+        K9[Integration interface / API boundary]
+        K10[Mock analysis adapter]
+    end
+
+    subgraph Parth["Parth — Intelligence (interface only) — NOT built by Krishna"]
+        P1[Scam detection engine]
+        P2[Media forensics engine]
+        P3[Claim verification engine]
+        P4[Risk scoring]
+        P5[Explainability / reason codes]
+        P6[Fairness evaluation]
+        P7[API implementation]
+    end
+
+    K10 -.->|contract| P1
+    K10 -.->|contract| P2
+    K10 -.->|contract| P3
+    K9 -.->|boundary| P7
+
+    style Krishna fill:#0B1220,stroke:#06B6D4,stroke-width:3px
+    style Parth fill:#111827,stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+
+linkStyle default stroke:#334155
+linkStyle 0 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+linkStyle 1 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+linkStyle 2 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+linkStyle 3 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5

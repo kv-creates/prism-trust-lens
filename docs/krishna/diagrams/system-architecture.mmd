@@ -1,0 +1,50 @@
+flowchart TD
+    subgraph User["Citizen (User)"]
+        U1[User taps floating lens]
+        U2[User selects content]
+        U3[User views Trust Card]
+    end
+
+    subgraph App["PRISM Android App (Krishna-owned)"]
+        FL[Floating Lens Overlay]
+        CS[Content Selection]
+        SE[Scanning Experience UI]
+        TC[Trust Card]
+        ST[Settings & Privacy]
+        MA[Mock Analysis Adapter]
+        PE[Permission Flow: Overlay, MediaProjection, Share Intent]
+    end
+
+    subgraph Engine["Intelligence Layer (Parth-owned — interface only)"]
+        SDE[Scam Detection Engine]
+        MFE[Media Forensics Engine]
+        CVE[Claim Verification Engine]
+        RS[Risk Scoring]
+        EX[Explainability / Reason Codes]
+        FE[Fairness Evaluation]
+    end
+
+    U1 --> FL
+    FL --> CS
+    CS --> SE
+    SE --> MA
+    MA -->|AnalysisResult contract| RS
+    RS --> TC
+    SDE -.-> RS
+    MFE -.-> RS
+    CVE -.-> RS
+    EX -.-> RS
+    FE -.-> RS
+    TC --> U3
+    ST <--> SE
+
+    style App fill:#0B1220,stroke:#06B6D4,stroke-width:2px
+    style Engine fill:#111827,stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+    style User fill:#0F172A,stroke:#FFFFFF,stroke-width:2px
+
+linkStyle default stroke:#334155,stroke-width:1px
+linkStyle 7 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+linkStyle 8 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+linkStyle 9 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+linkStyle 10 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5
+linkStyle 11 stroke:#22D3EE,stroke-width:2px,stroke-dasharray: 5 5

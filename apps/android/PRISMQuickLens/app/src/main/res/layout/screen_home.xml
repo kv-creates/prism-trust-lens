@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="PRISM QuickLens"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:textColor="@color/onSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Verify before you trust"
+            android:textSize="16sp"
+            android:textColor="@color/onSurfaceVariant"
+            android:layout_marginBottom="32dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@color/surfaceContainer"
+            android:padding="24dp"
+            android:layout_marginBottom="24dp">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@drawable/ic_prism_mark"
+                android:tint="@color/primary"
+                android:layout_gravity="center_horizontal" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Your privacy-first trust lens"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                android:textColor="@color/onSurface"
+                android:gravity="center"
+                android:layout_marginTop="16dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Scan suspicious messages, images, screenshots, URLs, and more — offline by default."
+                android:textSize="15sp"
+                android:textColor="@color/onSurfaceVariant"
+                android:gravity="center"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnScanContent"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Scan Content"
+            android:textColor="@color/onPrimary"
+            android:backgroundTint="@color/primary"
+            android:layout_marginBottom="12dp" />
+
+        <Button
+            android:id="@+id/btnScanHistory"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Scan History"
+            android:textColor="@color/onSurface"
+            android:backgroundTint="@color/surfaceContainer"
+            android:layout_marginBottom="12dp" />
+
+        <Button
+            android:id="@+id/btnSettings"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Settings"
+            android:textColor="@color/onSurface"
+            android:backgroundTint="@color/surfaceContainer"
+            android:layout_marginBottom="24dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <Switch
+                android:id="@+id/switchFloatingLens"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Floating Lens"
+                android:textSize="16sp"
+                android:textColor="@color/onSurface"
+                android:layout_marginStart="12dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>
