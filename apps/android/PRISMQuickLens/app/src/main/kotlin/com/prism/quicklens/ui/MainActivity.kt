@@ -44,6 +44,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.cancel
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -99,6 +100,17 @@ class MainActivity : AppCompatActivity() {
                 intent.action != Intent.ACTION_SEND_MULTIPLE &&
                 intent.action != Intent.ACTION_PROCESS_TEXT) {
                 showOnboarding()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::container.isInitialized) return
+        coroutineScope.launch {
+            val lensEnabled = AppModule.settings().loadSettings().floatingLensEnabled
+            if (lensEnabled && Settings.canDrawOverlays(this@MainActivity)) {
+                startFloatingLensService()
             }
         }
     }
@@ -177,38 +189,56 @@ class MainActivity : AppCompatActivity() {
         val btnBack = view.findViewById<Button>(R.id.btnImgBack)
         val btnAnalyze = view.findViewById<Button>(R.id.btnImgAnalyze)
 
-        // Load and display the image
+        currentImageUri = uri
+        btnAnalyze.isEnabled = false
         try {
-            val inputStream: InputStream = contentResolver.openInputStream(uri)!!
-            val bitmap = BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
+            val bitmap = decodePreviewBitmap(uri)
             if (bitmap != null) {
                 ivImage.setImageBitmap(bitmap)
                 tvEmpty.visibility = View.GONE
                 ivImage.visibility = View.VISIBLE
-                tvInfo.text = "Selected image (${bitmap.width}x${bitmap.height}) — will be processed locally on your device."
+                tvInfo.text = "Image ready. PRISM will extract readable text with offline OCR; it does not authenticate the image itself."
+                btnAnalyze.isEnabled = true
             } else {
                 tvEmpty.visibility = View.VISIBLE
                 ivImage.visibility = View.GONE
-                tvInfo.text = "Could not load this image. Please try a different image."
-                btnAnalyze.isEnabled = false
+                tvInfo.text = "This image could not be decoded. Try another image or screenshot."
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             tvEmpty.visibility = View.VISIBLE
             ivImage.visibility = View.GONE
-            tvInfo.text = "Error loading image: ${e.message}"
-            btnAnalyze.isEnabled = false
+            tvInfo.text = "This image could not be opened. Try another image or screenshot."
         }
 
         btnBack.setOnClickListener {
             currentImageUri = null
             showContentSelection()
         }
-
         btnAnalyze.setOnClickListener {
-            if (currentImageUri != null) {
-                runOcrOnImage(currentImageUri!!)
-            }
+            currentImageUri?.let(::runOcrOnImage)
+        }
+    }
+
+    /** Decode a bounded preview; OCR still receives the original Uri. */
+    private fun decodePreviewBitmap(uri: Uri): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        var sampleSize = 1
+        val maxDimension = 1600
+        while (bounds.outWidth / sampleSize > maxDimension ||
+            bounds.outHeight / sampleSize > maxDimension) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        return contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, options)
         }
     }
 
@@ -216,6 +246,9 @@ class MainActivity : AppCompatActivity() {
         val view = LayoutInflater.from(this).inflate(R.layout.screen_analysis_progress, container, false)
         container.removeAllViews()
         container.addView(view)
+        view.findViewById<TextView>(R.id.tvProgressTitle).text = "Reading image text"
+        view.findViewById<TextView>(R.id.tvProgressSubtitle).text =
+            "Bundled Latin OCR runs on this device. Image pixels are not uploaded."
 
         // Cancel and release any previous recognition request before starting another.
         ocrRequestToken += 1
@@ -437,30 +470,41 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun runScan(text: String) {
-        showAnalysisProgress()
+        showAnalysisProgress(text)
         coroutineScope.launch {
             try {
-                val result = AppModule.engine().analyzeText(text)
-                currentScanResult = result
-                withContext(Dispatchers.Main) {
-                    saveScanToHistory(result, text)
-                    showTrustCard(result)
+                // The model is small, but inference still belongs off the UI thread.
+                val result = withContext(Dispatchers.Default) {
+                    AppModule.engine().analyzeText(text)
                 }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    showContentSelection()
+                currentScanResult = result
+                saveScanToHistory(result, text)
+                if (!isFinishing && !isDestroyed) showTrustCard(result)
+            } catch (_: Exception) {
+                if (!isFinishing && !isDestroyed) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "The local scan could not be completed. Please try again.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    showOcrPreview(text)
                 }
             }
         }
     }
 
-    private fun showAnalysisProgress() {
+    private fun showAnalysisProgress(text: String) {
         val view = LayoutInflater.from(this).inflate(R.layout.screen_analysis_progress, container, false)
         container.removeAllViews()
         container.addView(view)
 
-        val btnCancel = view.findViewById<Button>(R.id.btnCancelScan)
-        btnCancel.setOnClickListener { showContentSelection() }
+        view.findViewById<TextView>(R.id.tvProgressTitle).text = "Assessing scam signals"
+        view.findViewById<TextView>(R.id.tvProgressSubtitle).text =
+            "The English text model is running locally. No online verification is performed."
+
+        view.findViewById<Button>(R.id.btnCancelScan).setOnClickListener {
+            showOcrPreview(text)
+        }
     }
 
     private suspend fun saveScanToHistory(result: ScanResult, contentPreview: String) {
@@ -492,40 +536,84 @@ class MainActivity : AppCompatActivity() {
         val tvScamRisk = view.findViewById<TextView>(R.id.tvScamRisk)
         val tvScamReasons = view.findViewById<TextView>(R.id.tvScamReasons)
         val tvEvidenceDetail = view.findViewById<TextView>(R.id.tvEvidenceDetail)
+        val tvMediaTitle = view.findViewById<TextView>(R.id.tvMediaAuthenticityTitle)
+        val tvMediaBody = view.findViewById<TextView>(R.id.tvMediaAuthenticityBody)
+        val tvClaimTitle = view.findViewById<TextView>(R.id.tvClaimCredibilityTitle)
+        val tvClaimBody = view.findViewById<TextView>(R.id.tvClaimCredibilityBody)
+        val tvProvenanceTitle = view.findViewById<TextView>(R.id.tvProvenanceTitle)
+        val tvProvenanceBody = view.findViewById<TextView>(R.id.tvProvenanceBody)
         val llActions = view.findViewById<LinearLayout>(R.id.llActions)
         val btnDone = view.findViewById<Button>(R.id.btnTrustCardDone)
 
-        // Set overall state based on scam risk independently
-        val stateColor = when (result.scamRisk.level) {
-            RiskLevel.HIGH_RISK -> ContextCompat.getColor(this, R.color.error)
-            RiskLevel.MEDIUM_RISK -> ContextCompat.getColor(this, R.color.warning)
-            RiskLevel.LOW_RISK -> ContextCompat.getColor(this, R.color.success)
-            RiskLevel.UNVERIFIED -> ContextCompat.getColor(this, R.color.tertiary)
-        }
-        tvOverallState.setText(result.scamRisk.level.label)
-        tvOverallState.setTextColor(stateColor)
-
+        // Overall state is independent of the scam-risk dimension.
+        tvOverallState.text = result.overallState.label
+        tvOverallState.setTextColor(result.overallState.color)
         tvEvidenceSummary.text = result.evidenceSummary
 
-        // Scam risk is separate from claim verification
-        val scamLabel = when (result.scamRisk.level) {
-            RiskLevel.HIGH_RISK -> "HIGH_RISK"
-            RiskLevel.MEDIUM_RISK -> "MEDIUM_RISK"
-            RiskLevel.LOW_RISK -> "LOW_RISK"
-            RiskLevel.UNVERIFIED -> "UNVERIFIED"
+        val scamLabel = result.scamRisk.level.label.replace('_', ' ')
+        tvScamRisk.text = "Scam / manipulation risk  ·  $scamLabel"
+        tvScamRisk.setTextColor(result.scamRisk.level.color)
+        tvScamReasons.text = if (result.scamRisk.reasons.isEmpty()) {
+            "No strong model indicators matched. This is not a safety guarantee."
+        } else {
+            result.scamRisk.reasons.joinToString("  •  ")
         }
-        tvScamRisk.text = "Scam / Manipulation Risk: $scamLabel"
-        tvScamReasons.text = result.scamRisk.reasons.joinToString(" • ")
 
-        // Build evidence detail showing what was checked vs not
+        val mediaDescription = when (result.mediaAuthenticity.status) {
+            com.prism.quicklens.model.MediaAuthenticityStatus.NOT_ASSESSED ->
+                "Not assessed. The current build extracts image text but does not authenticate image pixels."
+            com.prism.quicklens.model.MediaAuthenticityStatus.AUTHENTIC ->
+                "No manipulation indicators were found by the configured media checks."
+            com.prism.quicklens.model.MediaAuthenticityStatus.MANIPULATED ->
+                "Manipulation indicators were reported by the configured media checks."
+            com.prism.quicklens.model.MediaAuthenticityStatus.SUSPICIOUS ->
+                "Some media signals need further review."
+        }
+        tvMediaTitle.text = "Media authenticity  ·  " +
+            result.mediaAuthenticity.status.name.replace('_', ' ')
+        tvMediaBody.text = mediaDescription
+
+        val claimDescription = when (result.claimVerification.status) {
+            com.prism.quicklens.model.ClaimVerificationStatus.NOT_CHECKED ->
+                "Not checked. This build has no trusted-source fact-checking provider."
+            com.prism.quicklens.model.ClaimVerificationStatus.SUPPORTED ->
+                "Available evidence supports this claim."
+            com.prism.quicklens.model.ClaimVerificationStatus.CONTRADICTED ->
+                "Available evidence contradicts this claim."
+            com.prism.quicklens.model.ClaimVerificationStatus.MISLEADING ->
+                "Available evidence suggests the claim is presented misleadingly."
+            com.prism.quicklens.model.ClaimVerificationStatus.UNVERIFIABLE ->
+                "There is not enough reliable evidence to assess this claim."
+        }
+        tvClaimTitle.text = "Claim credibility  ·  " +
+            result.claimVerification.status.name.replace('_', ' ')
+        tvClaimBody.text = claimDescription
+
+        val provenanceDescription = when (result.provenance.status) {
+            com.prism.quicklens.model.ProvenanceStatus.NOT_CHECKED ->
+                result.provenance.note ?: "Not checked. Missing provenance does not mean content is fake."
+            com.prism.quicklens.model.ProvenanceStatus.CREDENTIALS_PRESENT ->
+                "Content credentials or provenance metadata were reported as present."
+            com.prism.quicklens.model.ProvenanceStatus.CREDENTIALS_ABSENT ->
+                "No provenance credentials were found. Their absence does not prove fakery."
+            com.prism.quicklens.model.ProvenanceStatus.NOT_APPLICABLE ->
+                "Provenance metadata is not applicable to this input."
+        }
+        tvProvenanceTitle.text = "Media provenance  ·  " +
+            result.provenance.status.name.replace('_', ' ')
+        tvProvenanceBody.text = provenanceDescription
+
         val evidenceLines = mutableListOf<String>()
-        evidenceLines.add("Scam signals: ${result.scamRisk.reasons.joinToString(", ")}")
-        evidenceLines.add("Media authenticity: Not assessed (text-only input)")
-        evidenceLines.add("Claim verification: Not checked (offline mode)")
-        evidenceLines.add("Media provenance: Not checked")
-        evidenceLines.add("")
-        evidenceLines.add("Model indicators:")
-        evidenceLines.addAll(result.reasonCodes)
+        val reasons = result.scamRisk.reasons.joinToString(", ").ifBlank { "No strong indicators matched." }
+        evidenceLines.add("Scam-risk indicators: $reasons")
+        evidenceLines.add("Media authenticity: ${result.mediaAuthenticity.status.name.replace('_', ' ')}")
+        evidenceLines.add("Claim credibility: ${result.claimVerification.status.name.replace('_', ' ')}")
+        evidenceLines.add("Media provenance: ${result.provenance.status.name.replace('_', ' ')}")
+        if (result.reasonCodes.isNotEmpty()) {
+            evidenceLines.add("")
+            evidenceLines.add("Model reason codes:")
+            evidenceLines.addAll(result.reasonCodes)
+        }
         tvEvidenceDetail.text = evidenceLines.joinToString("\n")
 
         // Recommended actions are guidance, not inert buttons.
@@ -578,20 +666,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderHistoryList(view: View, scans: List<ScanHistoryEntity>) {
-        val scrollView = view.parent as? android.widget.ScrollView ?: return
-        val root = scrollView.getChildAt(0) as? LinearLayout ?: return
+        // The inflated screen is a ScrollView; its first child owns the history rows.
+        val root = if (view is android.widget.ScrollView) {
+            view.getChildAt(0) as? LinearLayout
+        } else {
+            view as? LinearLayout
+        } ?: return
 
-        if (scans.isEmpty()) {
-            return // Keep empty state views visible
-        }
+        val emptyIcon = root.findViewById<ImageView>(R.id.ivHistoryEmpty)
+        val emptyLabel = root.findViewById<TextView>(R.id.tvHistoryEmpty)
+        if (scans.isEmpty()) return
 
-        // Hide empty state views
-        for (i in 0 until root.childCount) {
-            val child = root.getChildAt(i)
-            if (child.id == R.id.ivHistoryEmpty || child.id == R.id.tvHistoryEmpty) {
-                child.visibility = View.GONE
-            }
-        }
+        emptyIcon?.visibility = View.GONE
+        emptyLabel?.visibility = View.GONE
 
         for (scan in scans) {
             val itemView = LayoutInflater.from(this).inflate(
@@ -599,31 +686,29 @@ class MainActivity : AppCompatActivity() {
                 root,
                 false
             )
-            itemView.findViewById<TextView>(R.id.tvHistoryPreview).text = scan.contentPreview
-            itemView.findViewById<TextView>(R.id.tvHistoryState).text = scan.overallState
-            itemView.findViewById<TextView>(R.id.tvHistoryRisk).text = scan.scamLevel
-            itemView.findViewById<TextView>(R.id.tvHistoryScore).text = "Score: ${(scan.score * 100).toInt()}%"
+            itemView.findViewById<TextView>(R.id.tvHistoryPreview).text =
+                scan.contentPreview.ifBlank { "Text scan" }
+            itemView.findViewById<TextView>(R.id.tvHistoryState).text =
+                scan.overallState.replace('_', ' ')
+            itemView.findViewById<TextView>(R.id.tvHistoryRisk).text =
+                scan.scamLevel.replace('_', ' ')
+            itemView.findViewById<TextView>(R.id.tvHistoryScore).visibility = View.GONE
             itemView.findViewById<TextView>(R.id.tvHistoryTime).text =
-                SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(scan.timestampMs))
+                SimpleDateFormat("MMM dd  ·  HH:mm", Locale.getDefault()).format(Date(scan.timestampMs))
 
-            val btnDelete = itemView.findViewById<Button>(R.id.btnHistoryDelete)
-            btnDelete.setOnClickListener {
+            itemView.findViewById<Button>(R.id.btnHistoryDelete).setOnClickListener {
                 coroutineScope.launch {
                     withContext(Dispatchers.IO) {
                         try {
-                            val db = AppDatabase.getDatabase(applicationContext)
-                            db.scanDao().deleteScan(scan.id)
-                        } catch (e: Exception) {
-                            // Ignore
-                        }
+                            AppDatabase.getDatabase(applicationContext).scanDao().deleteScan(scan.id)
+                        } catch (_: Exception) { }
                     }
-                    withContext(Dispatchers.Main) {
-                        showScanHistory() // Refresh
-                    }
+                    if (!isFinishing && !isDestroyed) showScanHistory()
                 }
             }
 
-            root.addView(itemView, root.childCount - 1) // Insert before the Done button
+            // Keep the Done button last in the scroll content.
+            root.addView(itemView, (root.childCount - 1).coerceAtLeast(0))
         }
     }
 
@@ -673,24 +758,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startFloatingLensService() {
-        // Check overlay permission first
         if (!Settings.canDrawOverlays(this)) {
             requestOverlayPermission()
             return
         }
-        val intent = Intent(this, FloatingLensService::class.java)
-        intent.action = "com.prism.quicklens.action.SHOW_LENS"
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
+        val intent = Intent(this, FloatingLensService::class.java).apply {
+            action = "com.prism.quicklens.action.SHOW_LENS"
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+        } catch (_: SecurityException) {
+            coroutineScope.launch { AppModule.settings().setFloatingLensEnabled(false) }
+            Toast.makeText(this, "Android did not allow the floating lens to start.", Toast.LENGTH_LONG).show()
+        } catch (_: IllegalStateException) {
+            coroutineScope.launch { AppModule.settings().setFloatingLensEnabled(false) }
+            Toast.makeText(this, "Open PRISM first, then enable the floating lens again.", Toast.LENGTH_LONG).show()
         }
     }
 
     private fun stopFloatingLensService() {
-        val intent = Intent(this, FloatingLensService::class.java)
-        intent.action = "com.prism.quicklens.action.HIDE_LENS"
-        stopService(intent)
+        stopService(Intent(this, FloatingLensService::class.java))
     }
 
     private fun requestOverlayPermission() {
@@ -719,6 +810,7 @@ class MainActivity : AppCompatActivity() {
         ocrRequestToken += 1
         activeOcrClose?.invoke()
         activeOcrClose = null
+        coroutineScope.cancel()
         super.onDestroy()
     }
 
