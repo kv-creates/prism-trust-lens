@@ -27,7 +27,7 @@
         android:layout_width="64dp"
         android:layout_height="64dp"
         android:src="@drawable/ic_prism_mark"
-        android:tint="@color/outline"
+        app:tint="@color/outline"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="16dp" />
 
