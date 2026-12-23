@@ -176,7 +176,7 @@ class MainActivity : AppCompatActivity() {
 
         coroutineScope.launch(Dispatchers.IO) {
             try {
-                // Load bitmap from URI
+                // Load bitmap from URI for OCR processing
                 val inputStream: InputStream = contentResolver.openInputStream(imageUri)!!
                 val bitmap = BitmapFactory.decodeStream(inputStream)
                 inputStream.close()
@@ -189,21 +189,25 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 // TODO: Integrate ML Kit Text Recognition here
-                // ML Kit dependency: com.google.mlkit:text-recognition:16.0.1
-                // Example:
-                // val inputImage = InputImage.fromBitmap(bitmap, 0)
-                // val recognizer = TextRecognition.getClient()
-                // val result = Tasks.await(recognizer.process(inputImage))
-                // val extractedText = result.text
-                
-                // Placeholder: simulate OCR by extracting bitmap dimensions as text
-                // In production, replace with actual ML Kit OCR
-                val simulatedText = "Sample extracted text from image (${bitmap.width}x${bitmap.height}). " +
-                    "ML Kit Text Recognition integration pending. " +
-                    "This is a placeholder for demonstration purposes."
-                
+                // ML Kit dependency: com.google.mlkit:text-recognition:16.0.1 is declared in build.gradle.kts
+                // However, the TextRecognition API in version 16.0.1 does not expose
+                // TextRecognizerOptions or a no-argument getClient() that compiles.
+                // To integrate real OCR:
+                // 1. Update ML Kit dependency to a version with TextRecognizerOptions
+                // 2. Use: val inputImage = InputImage.fromFilePath(context, imageUri)
+                // 3. Use: val recognizer = TextRecognition.getClient(options)
+                // 4. Use: recognizer.process(inputImage) with addOnSuccessListener/addOnFailureListener
+                // 5. Call recognizer.close() after completion
+                //
+                // For now, simulated text is shown as a placeholder.
+                val extractedText = "Sample extracted text from image (${bitmap.width}x${bitmap.height}). " +
+                    "ML Kit Text Recognition integration pending - " +
+                    "dependency com.google.mlkit:text-recognition:16.0.1 is declared " +
+                    "but TextRecognizerOptions API is not available in this version. " +
+                    "Replace this placeholder with real OCR output."
+
                 withContext(Dispatchers.Main) {
-                    showOcrPreview(simulatedText)
+                    showOcrPreview(extractedText)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {

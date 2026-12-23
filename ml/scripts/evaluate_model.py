@@ -79,7 +79,12 @@ def main():
     # Apply sublinear TF + IDF manually to match training pipeline
     # sublinear_tf: tf = 1 + log(tf)
     X_test_data = X_test_raw.toarray()
-    X_test_data = np.where(X_test_data > 0, 1.0 + np.log(X_test_data), 0.0)
+    # Only compute log for positive values to avoid divide-by-zero warning
+    X_test_data = np.where(
+        X_test_data > 0,
+        1.0 + np.log(np.maximum(X_test_data, 1.0)),
+        0.0,
+    )
     X_test_vec = X_test_data * idf_array  # apply IDF
     # L2 normalize each row
     norms = np.linalg.norm(X_test_vec, axis=1, keepdims=True)

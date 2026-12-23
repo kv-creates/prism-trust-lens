@@ -1,0 +1,74 @@
+[
+  {
+    "text": "Hello Rahul, how are you doing today?",
+    "sklearn_level": "LOW_RISK",
+    "sklearn_probability": 0.15159,
+    "sklearn_score": -1.722187,
+    "python_level": "LOW_RISK",
+    "python_probability": 0.219899,
+    "vector_match": false
+  },
+  {
+    "text": "URGENT: Your bank account will be blocked. Click https://verify-bank.com to verify now.",
+    "sklearn_level": "HIGH_RISK",
+    "sklearn_probability": 0.768793,
+    "sklearn_score": 1.201511,
+    "python_level": "HIGH_RISK",
+    "python_probability": 0.755539,
+    "vector_match": false
+  },
+  {
+    "text": "Your OTP is 123456. Share it immediately to avoid account suspension.",
+    "sklearn_level": "MEDIUM_RISK",
+    "sklearn_probability": 0.690346,
+    "sklearn_score": 0.801737,
+    "python_level": "MEDIUM_RISK",
+    "python_probability": 0.690346,
+    "vector_match": true
+  },
+  {
+    "text": "Your package has been delivered to your doorstep.",
+    "sklearn_level": "MEDIUM_RISK",
+    "sklearn_probability": 0.45871,
+    "sklearn_score": -0.165535,
+    "python_level": "MEDIUM_RISK",
+    "python_probability": 0.45871,
+    "vector_match": true
+  },
+  {
+    "text": "Congratulations! You won a lottery of 5000. Send 100 to claim.",
+    "sklearn_level": "HIGH_RISK",
+    "sklearn_probability": 0.709111,
+    "sklearn_score": 0.891069,
+    "python_level": "MEDIUM_RISK",
+    "python_probability": 0.658108,
+    "vector_match": false
+  },
+  {
+    "text": "Meeting scheduled for tomorrow at 10 AM in conference room B.",
+    "sklearn_level": "LOW_RISK",
+    "sklearn_probability": 0.239292,
+    "sklearn_score": -1.156566,
+    "python_level": "LOW_RISK",
+    "python_probability": 0.239292,
+    "vector_match": true
+  },
+  {
+    "text": "Your Aadhaar verification failed. Complete at https://kyc-update.net within 1 hour.",
+    "sklearn_level": "HIGH_RISK",
+    "sklearn_probability": 0.730532,
+    "sklearn_score": 0.997322,
+    "python_level": "HIGH_RISK",
+    "python_probability": 0.730532,
+    "vector_match": true
+  },
+  {
+    "text": "Your gym membership expires in 30 days.",
+    "sklearn_level": "MEDIUM_RISK",
+    "sklearn_probability": 0.45871,
+    "sklearn_score": -0.165535,
+    "python_level": "MEDIUM_RISK",
+    "python_probability": 0.45871,
+    "vector_match": true
+  }
+]

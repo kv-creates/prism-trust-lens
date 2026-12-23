@@ -8,18 +8,25 @@ import org.junit.Assert.*
 class ScanEngineTest {
 
     @Test
-    fun `benign text yields low or unverified risk`() {
-        // We can't easily instantiate ScanEngine without Context in unit test,
-        // so we test the risk level mapping logic directly
+    fun `risk level to overall state mapping`() {
+        // HIGH_RISK -> HIGH_RISK (strong scam indicators)
         assertEquals(OverallState.HIGH_RISK, riskToState(RiskLevel.HIGH_RISK))
-        assertEquals(OverallState.MISLEADING_CONTRADICTED, riskToState(RiskLevel.MEDIUM_RISK))
+
+        // MEDIUM_RISK -> UNVERIFIED (suspicious but not confirmed contradicted)
+        // NEVER MISLEADING_CONTRADICTED - that requires claim verification evidence
+        assertEquals(OverallState.UNVERIFIED, riskToState(RiskLevel.MEDIUM_RISK))
+
+        // LOW_RISK -> UNVERIFIED (low risk does not mean verified safe)
         assertEquals(OverallState.UNVERIFIED, riskToState(RiskLevel.LOW_RISK))
+
+        // UNVERIFIED -> UNVERIFIED
+        assertEquals(OverallState.UNVERIFIED, riskToState(RiskLevel.UNVERIFIED))
     }
 
     private fun riskToState(level: RiskLevel): OverallState {
         return when (level) {
             RiskLevel.HIGH_RISK -> OverallState.HIGH_RISK
-            RiskLevel.MEDIUM_RISK -> OverallState.MISLEADING_CONTRADICTED
+            RiskLevel.MEDIUM_RISK -> OverallState.UNVERIFIED
             RiskLevel.LOW_RISK -> OverallState.UNVERIFIED
             RiskLevel.UNVERIFIED -> OverallState.UNVERIFIED
         }
