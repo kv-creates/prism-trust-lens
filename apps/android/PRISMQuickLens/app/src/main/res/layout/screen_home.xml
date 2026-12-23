@@ -71,7 +71,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
-            android:text="A clearer view of what you see."
+            android:text="Your screen. One clear trust check."
             android:textColor="@color/onSurface"
             android:textSize="31sp"
             android:fontFamily="sans"
@@ -83,7 +83,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="9dp"
             android:layout_marginBottom="22dp"
-            android:text="Check suspicious messages and screenshots before you act. Your content stays yours."
+            android:text="Inspect visible content with one tap. On-device OCR and private scam-signal checks."
             android:textColor="@color/onSurfaceVariant"
             android:textSize="15sp"
             android:lineSpacingExtra="3dp" />
