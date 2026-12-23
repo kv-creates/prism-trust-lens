@@ -41,6 +41,7 @@ class ScreenCaptureService : Service() {
     private var imageReader: ImageReader? = null
     private var worker: HandlerThread? = null
     private val completed = AtomicBoolean(false)
+    private val frameProcessing = AtomicBoolean(false)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -92,8 +93,11 @@ class ScreenCaptureService : Service() {
             override fun onStop() { finishWithText("") }
         }, handler)
         imageReader?.setOnImageAvailableListener({ reader ->
-            if (completed.get()) return@setOnImageAvailableListener
-            val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
+            if (completed.get() || !frameProcessing.compareAndSet(false, true)) return@setOnImageAvailableListener
+            val image = reader.acquireLatestImage() ?: run {
+                frameProcessing.set(false)
+                return@setOnImageAvailableListener
+            }
             try {
                 runLocalOcr(imageToBitmap(image))
             } catch (_: Exception) {
@@ -107,6 +111,7 @@ class ScreenCaptureService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             imageReader?.surface, null, handler
         )
+        if (virtualDisplay == null) finishWithText("")
     }
 
     private fun imageToBitmap(image: Image): Bitmap {
@@ -170,7 +175,9 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onDestroy() {
-        if (!completed.get()) cleanup()
+        // Mark cancelled before stopping MediaProjection; its onStop callback must not relaunch UI.
+        completed.set(true)
+        cleanup()
         super.onDestroy()
     }
 }
