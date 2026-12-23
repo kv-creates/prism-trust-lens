@@ -1,40 +1,51 @@
 # Problem Definition
 
 **Project:** PRISM  
-**Owner:** Krishna  
-**Phase:** HackNova 2027 — Phase 1  
-**Problem statement ID:** PS 4.3 (AI-enabled fraud and misinformation protection)
-
----
+**Hackathon:** HackNova'27 2.0 — TrustAI PS 4.3
 
 ## The problem
 
-AI-generated fraud and misinformation are reaching citizens through everyday channels — WhatsApp messages, screenshots, voice notes, images, videos, URLs, and QR codes. A non-technical user has no quick, trustworthy way to check whether a piece of content is manipulated, misleading, or a scam. Existing tools require the user to open a separate app, type a question, manually upload a file, and interpret an opaque "real/fake" score.
+People encounter suspicious messages, screenshots and media through everyday apps. When a message creates urgency, impersonates a trusted organisation or pressures someone to share credentials or send money, the user often has to leave the conversation and work out what to trust.
 
-In the Indian context this is acute because:
-- Misinformation spreads rapidly through vernacular-language messaging (Hindi, Marathi, and other regional languages).
-- Scams use urgency, impersonation of officials/family, and financial pressure in local languages.
-- Citizens may not be technically literate enough to run forensic checks or interpret model outputs.
-- Many users are on constrained networks and cannot depend on cloud-only verification.
+A useful response needs to distinguish different questions:
+- Does the text contain scam or manipulation signals?
+- Is a factual claim supported by independent evidence?
+- Has an image, audio clip or video been manipulated?
+- Is there verifiable source or provenance information?
 
-## Why existing solutions fall short
+A single “real/fake” output can hide the fact that one of these questions was not checked. Privacy also matters: personal messages and screenshots should not be uploaded automatically as the default way to obtain help.
 
-- Most deepfake detectors target a single modality (image OR video OR audio) and return one opaque score.
-- They do not separate media authenticity from claim credibility from scam tactics.
-- They rarely support Indian languages or explain *why* a warning was raised.
-- They often require cloud uploads, raising privacy concerns for personal messages.
-- None offer a lightweight, always-available Android floating lens for in-context checking.
+## PRISM's product thesis
+
+PRISM proposes a user-controlled contextual lens: users explicitly select text or choose an image, and receive a plain-language result that separates scam-risk signals from factual and media-authenticity checks. Offline processing reduces dependence on connectivity and avoids unnecessary content uploads.
 
 ## Refined PS 4.3 problem statement
 
-> Citizens need a privacy-first, offline-capable, multilingual tool to assess suspicious digital content — messages, images, screenshots, videos, voice notes, URLs, and QR codes — for AI-enabled fraud and misinformation, without opening a chatbot, without manual uploads, and without being misled by a single fake/real score.
+> Citizens need a privacy-respecting way to inspect suspicious digital content and understand which risk signals can be assessed locally, which claims require independent evidence, and which media checks remain unavailable — without being misled by a single opaque fake/real score.
 
-PRISM answers this by being a **contextual trust engine** that evaluates four dimensions separately, runs offline by default, and presents evidence-based Trust Cards with clear recommended actions.
+## Current proof-of-concept scope
+
+- Android floating lens and contextual action panel.
+- User-selected text through Android PROCESS_TEXT, Share or paste/type.
+- User-selected screenshot/image input and camera photo.
+- On-device Latin OCR for extracting visible text.
+- Offline English scam/manipulation signal assessment.
+- Trust Card with explicit NOT_CHECKED / NOT_ASSESSED states.
+
+## Known gaps
+
+- No factual claim verification against trusted sources is active.
+- No image/video/audio deepfake or voice-clone model is integrated.
+- No content-provenance validation is active.
+- Hindi/Marathi model performance has not been measured.
+- Live screen capture is not implemented.
+
+These are future validation and engineering targets. The current proof of concept does not claim to solve them.
 
 ## Guiding constraints
 
-- User initiated: nothing scans without an explicit tap.
-- Privacy first: local processing; no silent screen monitoring; no unnecessary uploads.
-- Multilingual: English, Hindi, Marathi supported and tested separately.
-- Accessible to non-technical citizens: plain language, minimal taps.
-- Transparent about uncertainty: "UNVERIFIED" is a valid result; no invented accuracy.
+- User initiated: inspect only what the user selects or shares.
+- Privacy first: no silent screen monitoring or automatic uploads.
+- Separate scam risk, claim credibility, media authenticity and provenance.
+- LOW_RISK must never be displayed as verified safe.
+- UNVERIFIED is a valid result when evidence is absent or insufficient.
