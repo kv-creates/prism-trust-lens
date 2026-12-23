@@ -69,6 +69,7 @@ class MainActivity : AppCompatActivity() {
     private var currentScanResult: ScanResult? = null
     private var currentImageUri: Uri? = null
     private var currentImageFile: File? = null
+    private var pendingCameraUri: Uri? = null
     private var ocrRequestToken: Int = 0
     private var activeOcrClose: (() -> Unit)? = null
     private var overlayPermissionRequested = false
@@ -84,8 +85,12 @@ class MainActivity : AppCompatActivity() {
     private val captureImageLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
-        if (success && currentImageFile != null) {
-            onImageSelected(Uri.fromFile(currentImageFile!!))
+        val resultUri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && resultUri != null) {
+            onImageSelected(resultUri)
+        } else {
+            showContentSelection()
         }
     }
 
@@ -422,6 +427,7 @@ class MainActivity : AppCompatActivity() {
                     "${packageName}.fileprovider",
                     file
                 )
+                pendingCameraUri = photoUri
                 captureImageLauncher.launch(photoUri)
             }
         }
