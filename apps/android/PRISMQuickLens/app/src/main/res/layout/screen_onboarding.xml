@@ -142,7 +142,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="Use Android text selection, Share, or the image picker. PRISM does not silently read other apps."
+                android:text="Tap Inspect current screen and approve Android's one-time capture prompt, or share/select content manually. PRISM never monitors apps in the background."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="13sp"
                 android:lineSpacingExtra="3dp" />
@@ -168,7 +168,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="The current scam-signal assessment and OCR run on this device. No content is uploaded by this build."
+                android:text="Screen text extraction and the current scam-signal assessment run on this device. Captured frames are not uploaded."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="13sp"
                 android:lineSpacingExtra="3dp" />
@@ -220,7 +220,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="The floating lens needs Android's Display over other apps permission. Turn it off inside PRISM or revoke the permission in Android Settings."
+                android:text="The floating lens needs Display over other apps permission. Screen inspection separately requires Android's capture consent each time. Both can be stopped or revoked."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="13sp"
                 android:lineSpacingExtra="3dp" />
