@@ -1,119 +1,46 @@
 # Android User Journey
 
-**Project:** PRISM  
-**Owner:** Krishna  
-**Phase:** HackNova 2027 — Phase 1
+**Product:** PRISM QuickLens  
+**Current build:** English text scam-signal proof of concept
 
----
+## End-to-end flow
 
-## Journey overview
+1. Install and open PRISM.
+2. Review onboarding and go to Home.
+3. Enable the floating lens; grant Android's Display over other apps permission when requested.
+4. Tap the PRISM bubble. The contextual panel opens.
+5. Choose one of the explicit input routes:
+   - Paste/type text.
+   - Select text in another app and choose PRISM from Android's text-selection toolbar.
+   - Share text or an image to PRISM.
+   - Choose an image or screenshot with the system picker.
+6. For an image, review the preview and run bundled on-device Latin OCR.
+7. Review or edit the extracted text.
+8. Run the offline English scam-signal model.
+9. Review the Trust Card, including dimensions that remain unassessed.
+10. Return Home, inspect local history or clear it in Settings.
 
-1. Install & open PRISM → Onboarding (Screen 1)
-2. Grant overlay permission → Floating lens appears (Screen 2)
-3. Suspicious content appears → user taps floating lens
-4. Select content to inspect (Screen 3)
-5. Scanning stages run (Screen 4)
-6. Trust Card result displayed (Screen 5)
-7. User takes recommended action or adjusts Settings (Screen 6)
+## What the current build assesses
 
----
+- **English text:** TF-IDF + Logistic Regression scam/manipulation signal.
+- **Image input:** OCR extracts visible text, then that text is assessed by the same English model.
+- **Risk explanation:** model reason indicators and safe next-step guidance.
 
-## Screen 1: Onboarding
+## What is not assessed by this build
 
-**Purpose:** Informed consent before any permission or scanning.
+- Image/video/audio deepfake authenticity.
+- Voice cloning or speaker identity.
+- Factual claim verification against trusted sources.
+- Content credentials/provenance.
+- Hindi/Marathi model performance.
+- Live screen capture.
 
-Content shown:
-- What PRISM does (contextual trust lens for AI fraud/misinformation).
-- Why permissions are requested (overlay for the floating lens; MediaProjection only when the user chooses screen capture).
-- Why offline is the default (core assessment runs locally; internet only for optional deep verification).
-- What information is stored (temporary local history only; user can clear/delete).
-- How to disable the floating lens (toggle in Settings, or revoke overlay permission in Android Settings).
+These dimensions remain visible as NOT_ASSESSED or NOT_CHECKED. A low scam signal is not a proof of truth or safety.
 
-Outcome: user acknowledges and proceeds to permission grant.
+## Floating lens behaviour
 
----
+The lens is a shortcut, not a screen-reading agent. It does not inspect the app underneath it. The user must use Android's text-selection action, Share, the picker, or manual entry to provide content.
 
-## Screen 2: Floating Lens
+## History and privacy
 
-**Design:** Compact, elegant, translucent floating bubble.
-
-Characteristics:
-- Draggable anywhere on screen.
-- Easy to activate (single tap).
-- Enable/disable control.
-- Tapping opens a compact action panel.
-- Positioned to avoid covering important application controls (user can drag it away).
-
-States: idle, active/scanning, disabled.
-
----
-
-## Screen 3: Content Selection
-
-**Options presented to the user:**
-- Select text (copy/paste or highlight).
-- Import an image (gallery/photo picker).
-- Share suspicious content to PRISM (Android share intent from any app).
-- Choose a screenshot (system screenshot picker).
-- Start an explicitly consented screen capture.
-
-**Permissions explained separately:**
-- Android overlay permission (`SYSTEM_ALERT_WINDOW`) — for the floating lens.
-- MediaProjection — for screen capture, only when the user explicitly initiates it.
-
-**Explicitly prohibited:**
-- No AccessibilityService to secretly read other applications.
-- No background screen monitoring.
-- Screen capture is user-initiated with the required Android system permission and disclosure.
-
----
-
-## Screen 4: Scanning Experience
-
-**Analysis stages shown (with status indicators):**
-1. Content identification — what kind of content was provided.
-2. Language recognition — which language (EN/HI/MR supported).
-3. Text and metadata analysis — OCR/transcript and embedded metadata.
-4. Scam signal assessment — urgency, impersonation, intimidation, financial pressure.
-5. Optional forensic assessment — media manipulation indicators (opt-in).
-6. Optional online verification — deep check via network (opt-in, disclosed).
-
-**What is NOT shown:** invented model accuracy, confidence percentages presented as certainty, or a single fake/real score.
-
----
-
-## Screen 5: Trust Card
-
-**Contents:**
-- Overall risk classification (one of four states).
-- Media authenticity signals.
-- Claim-verification status.
-- Scam/manipulation indicators.
-- Provenance status.
-- Evidence explanation (what was found, what could not be verified, why the warning).
-- Recommended actions (what the user should do next).
-
-See `TRUST_CARD_SPEC.md` for full detail.
-
----
-
-## Screen 6: Settings and Privacy
-
-**Contents:**
-- Offline / online mode toggle.
-- Floating lens enable/disable.
-- Capture permission explanation.
-- Temporary history (list of recent scans).
-- Clear history.
-- Data deletion (full local wipe).
-- Language selection (EN/HI/MR).
-- Privacy information (what is stored, what leaves the device).
-
----
-
-## Accessibility & localisation notes
-
-- TalkBack labels on every interactive element.
-- Sufficient contrast on dark theme.
-- All strings externalised for EN/HI/MR translation.
-- See `ACCESSIBILITY_AND_LOCALISATION.md`.
+The app saves a short text preview and result locally. Individual records can be deleted; all history can be cleared from Settings. Images are not stored as history attachments.

@@ -1,55 +1,64 @@
-# Demo Storyboard
+# PRISM Demo Storyboard — Round 1
 
-**Project:** PRISM  
-**Owner:** Krishna  
-**Phase:** HackNova 2027 — Phase 1 (demo uses mock adapter, not real detection)
+**Recommended duration:** 2–3 minutes  
+**Use:** Android proof of concept + clearly marked roadmap
 
----
+## 1. Start with a synthetic suspicious message
 
-## Demo flow (3-minute hackathon demo)
+Show a synthetic English message that uses urgency and asks the recipient to verify an account or share credentials. State that the example is fictional and contains no real personal information.
 
-### Step 1 — Onboarding (30 sec)
-- Open PRISM. Onboarding shows what PRISM does, why overlay permission is needed, offline default, data stored, how to disable the lens.
-- User taps "Get started".
+## 2. Open the contextual lens
 
-### Step 2 — Floating lens (30 sec)
-- Overlay permission granted (via Android Settings).
-- Translucent floating lens appears. User drags it to a corner.
-- User taps lens → action panel opens.
+- Open PRISM and enable the floating lens.
+- Grant Display over other apps permission.
+- Show the draggable PRISM bubble.
+- Tap it to open the animated contextual panel.
 
-### Step 3 — Content selection (30 sec)
-- User chooses "Share suspicious content to PRISM" (simulated share intent: a scammy message).
-- OR imports an image / chooses screenshot / starts screen capture.
-- Overlay and MediaProjection permissions explained on screen.
+## 3. Provide content explicitly
 
-### Step 4 — Scanning experience (45 sec)
-- Stages animate: content identification → language recognition (Hindi detected) → text/metadata analysis → scam-signal assessment (urgency + impersonation detected).
-- Forensic assessment shown as optional/locked (offline default).
-- No accuracy numbers shown.
+Choose one route:
+- Paste/type the synthetic text.
+- Select the text in a host app and choose PRISM from Android's text-selection toolbar.
+- Share the text to PRISM.
+- Choose a synthetic screenshot from the image picker and show on-device OCR.
 
-### Step 5 — Trust Card (45 sec)
-- Result: HIGH RISK.
-- Four dimensions shown separately: media authenticity, claim credibility (contradicted), scam risk (urgency/impersonation), provenance (missing).
-- Evidence explanation: "Message claims you won a lottery you never entered; sender impersonates a bank; urgency tactic used."
-- Recommended actions: "Do not send money", "Verify with your bank directly", "Block and report the number".
+Do not demonstrate live screen capture; it is not implemented.
 
-### Step 6 — Settings & privacy (15 sec)
-- User opens Settings: offline/online toggle (off), lens enable/disable, language (EN/HI/MR), clear history, delete data.
-- Demo ends.
+## 4. Run the local assessment
 
----
+- Review the text.
+- Tap Check text.
+- Explain that the current model is English-only and assesses scam/manipulation signals.
+- Emphasise that no content is uploaded by the Android scan flow.
 
-## What the demo proves
+## 5. Explain the Trust Card
 
-- In-context checking without opening a chatbot.
-- Offline-first local assessment.
-- Evidence-based, multi-dimension result.
-- Privacy controls visible and usable.
+- Show the scam-risk result and model reason indicators.
+- Show media authenticity as NOT_ASSESSED.
+- Show claim credibility as NOT_CHECKED.
+- Show provenance as NOT_CHECKED.
+- Explain why LOW_RISK is not equivalent to verified safe.
+- Show practical next steps.
 
----
+## 6. Show responsible-AI and backend work
 
-## What the demo does NOT claim
+- Open the model card and disclose the synthetic-only evaluation.
+- Show the FastAPI health/verification scaffold.
+- Explain that the API returns UNVERIFIED until a trusted evidence provider is integrated.
+- Show Paarth's backend/evidence-provider and fairness-evaluation workstream.
 
-- Real detection accuracy (mock adapter used).
-- Working online verification (shown as opt-in toggle only).
-- Parth's real engines integrated (Phase 2).
+## What this demo proves
+
+- A user-controlled contextual Android entry point.
+- Selected-text/share/image OCR flow.
+- Offline English scam-signal inference.
+- Separate assessment dimensions and explicit uncertainty.
+- A backend contract that avoids fabricated evidence.
+
+## What it does not prove
+
+- Real-world fraud prevention effectiveness.
+- Deepfake, voice or video detection.
+- Fact checking or source corroboration.
+- Hindi/Marathi model performance.
+- Online verification in the Android UI.
