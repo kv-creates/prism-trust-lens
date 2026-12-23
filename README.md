@@ -16,11 +16,11 @@ PRISM is a contextual trust lens for inspecting suspicious content that a user e
 
 ## Current Android capabilities
 
-1. Draggable floating lens and contextual action panel.
+1. Draggable floating lens and contextual action panel with a direct current-screen inspection action.
 2. Selected text via Android `PROCESS_TEXT` on supported host apps.
 3. Android Share actions for text and images.
-4. User-selected image/screenshot and camera photo.
-5. Bundled on-device ML Kit Latin OCR.
+4. User-consented one-shot full-screen capture through Android MediaProjection, plus selected image/screenshot and camera photo.
+5. Bundled on-device ML Kit Latin OCR for selected images and the captured screen frame.
 6. Offline English TF-IDF + Logistic Regression scam/manipulation signal assessment.
 7. Trust Card that distinguishes assessed scam risk from claim/media/provenance dimensions that have not been checked.
 8. Local Room scan history and Preferences DataStore settings.
@@ -33,8 +33,8 @@ Paarth's implementation on `main` is retained. It exposes `GET /health` and `POS
 
 ## Responsible-AI boundaries
 
-- No silent screen reading, clipboard polling or AccessibilityService.
-- No automatic screenshot upload from the current Android scan flow.
+- Screen capture requires Android's explicit MediaProjection consent for each session; there is no silent screen reading, clipboard polling or AccessibilityService.
+- Captured screen frames are OCR'd on-device and are not uploaded by the current Android flow.
 - LOW risk is not “verified safe”.
 - No fact-check match does not prove a claim true.
 - OCR extracts text; it does not authenticate image pixels.
