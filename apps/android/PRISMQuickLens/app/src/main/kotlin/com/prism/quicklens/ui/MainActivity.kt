@@ -461,12 +461,14 @@ class MainActivity : AppCompatActivity() {
         container.removeAllViews()
         container.addView(view)
 
+        val btnInspectScreen = view.findViewById<Button>(R.id.btnInspectScreen)
         val btnSelectText = view.findViewById<Button>(R.id.btnSelectText)
         val btnImportImage = view.findViewById<Button>(R.id.btnImportImage)
         val btnShare = view.findViewById<Button>(R.id.btnShareToPrism)
         val btnScreenshot = view.findViewById<Button>(R.id.btnChooseScreenshot)
         val btnCapture = view.findViewById<Button>(R.id.btnStartCapture)
 
+        btnInspectScreen.setOnClickListener { requestScreenCapture() }
         btnSelectText.setOnClickListener {
             currentImageUri = null
             showOcrPreview("")
