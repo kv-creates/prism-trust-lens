@@ -182,6 +182,7 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             ACTION_SCREEN_TEXT -> {
+                currentImageUri = null
                 showOcrPreview(intent.getStringExtra(EXTRA_SCREEN_TEXT).orEmpty())
                 true
             }
