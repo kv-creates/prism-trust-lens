@@ -7,16 +7,16 @@
 
 ## Purpose
 
-This directory contains the PRISM product definition, Android interaction specifications, architecture, privacy design and Round 1 presentation material. The repository also contains a working Android proof of concept: a floating contextual lens, user-selected text/image entry, on-device OCR, an English scam-signal model and a Trust Card.
+This directory contains the PRISM product definition, Android interaction specifications, architecture, privacy design and Round 1 presentation material. The repository also contains a working Android proof of concept: a floating contextual lens, user-selected text/image entry, explicit one-shot full-screen capture, on-device OCR, an English scam-signal model and a Trust Card.
 
-The code is a proof of concept, not a production fraud or deepfake detector. The current model is English-only and was trained/evaluated on synthetic samples. The Android app does not currently perform factual claim verification, media forensics, provenance verification, live screen capture or Hindi/Marathi model inference.
+The code is a proof of concept, not a production fraud or deepfake detector. The current model is English-only and was trained/evaluated on synthetic samples. The Android app does not currently perform factual claim verification, media forensics, provenance verification, continuous/background screen monitoring or Hindi/Marathi model inference.
 
 ## Current capabilities
 
 - Draggable, user-enabled floating Android lens with contextual action panel.
 - Android PROCESS_TEXT selected-text route in supported host apps.
 - ACTION_SEND text/image share routes.
-- User-selected image/screenshot picker and camera photo.
+- User-consented one-shot full-screen capture using Android MediaProjection; selected image/screenshot picker and camera photo.
 - Bundled ML Kit Latin OCR; image pixels are not authenticated.
 - Offline TF-IDF + Logistic Regression assessment of English scam/manipulation signals.
 - Trust Card that separates scam risk from media authenticity, claim credibility and provenance.
@@ -62,9 +62,9 @@ Paarth's current repository work is recorded in `docs/parth/` and `services/api/
 
 ## Responsible-AI commitments
 
-- No silent screen or clipboard reading.
+- No silent or continuous screen reading; each capture requires Android's explicit MediaProjection consent.
 - No AccessibilityService.
-- No automatic content upload from the current Android scan flow.
+- Screen frames are OCR'd on-device and are not automatically uploaded.
 - No single combined fake/real score.
 - LOW_RISK is not “verified safe”.
 - Missing provenance does not prove fakery.
