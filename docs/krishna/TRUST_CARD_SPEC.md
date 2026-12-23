@@ -1,66 +1,50 @@
 # Trust Card Specification
 
-**Project:** PRISM  
-**Owner:** Krishna  
-**Phase:** HackNova 2027 — Phase 1
-
----
-
 ## Purpose
 
-The Trust Card is the polished result screen shown after a scan. It must be the most visually refined screen in the app and must make the assessment understandable to a non-technical citizen.
+The Trust Card should explain what PRISM actually assessed, what it did not assess, why the output was produced and what the user can safely do next.
 
----
+## Current proof-of-concept semantics
 
-## Four result states (mutually exclusive, never combined into one score)
+### Scam / manipulation risk
 
-| State | Meaning | Colour |
-|---|---|---|
-| HIGH RISK | Strong indicators of manipulation, scam, or false claim. | Red/amber |
-| MISLEADING / CONTRADICTED | Claim is contradicted or presented misleadingly. | Amber |
-| EVIDENCE SUPPORTS | Claim is supported by available evidence. | Green/teal |
-| UNVERIFIED | Not enough evidence to confirm or deny. | Gray |
+The offline English TF-IDF + Logistic Regression model returns:
+- HIGH_RISK
+- MEDIUM_RISK
+- LOW_RISK
+- UNVERIFIED
 
----
+These are scam-signal categories, not factual truth labels. LOW_RISK does not mean safe or verified. MEDIUM_RISK does not mean a claim is contradicted.
 
-## Four assessed dimensions (reported separately)
+### Other dimensions
 
-1. **Media Authenticity** — manipulation or synthetic-media indicators in image/audio/video.
-2. **Claim Credibility** — factual claim supported, contradicted, misleading, or not verifiable.
-3. **Scam / Manipulation Risk** — urgency, impersonation, intimidation, financial pressure.
-4. **Media Provenance** — content credentials or provenance indicators present or absent (missing ≠ fake).
+Until their respective engines are integrated, the card must show:
+- Media authenticity: NOT_ASSESSED.
+- Claim credibility: NOT_CHECKED.
+- Media provenance: NOT_CHECKED.
 
----
+OCR of an image extracts text; it does not authenticate the image.
 
-## Required content blocks
+## Required result content
 
-1. **Overall risk classification** — prominent state chip at top.
-2. **Media authenticity signals** — what was checked and indicators found (or none).
-3. **Claim-verification status** — supported / contradicted / misleading / unverified.
-4. **Scam/manipulation indicators** — specific tactics detected (e.g., urgency, impersonation).
-5. **Provenance status** — credentials present / absent / not applicable.
-6. **Evidence explanation** — what was found, what could not be verified, why the warning was generated.
-7. **Recommended actions** — 2–4 concrete next steps (e.g., "Do not send money", "Verify with official source", "Report the number", "Share with a trusted contact").
-8. **Uncertainty note** — what could not be verified and why; no false certainty.
-9. **"How we assessed this"** — brief plain-language method summary (not model internals).
+1. Overall state.
+2. Scam-risk level and explainable model indicators.
+3. Media authenticity status and explanation.
+4. Claim credibility status and explanation.
+5. Provenance status and explanation, including “missing credentials do not prove fakery.”
+6. Plain-language evidence summary.
+7. Recommended next steps.
+8. Clear limitations and uncertainty.
 
----
+## Visual rules
 
-## What must NOT appear
+- Dark navy/graphite surface and cyan accent.
+- Clear hierarchy, generous spacing and rounded evidence panels.
+- Use colour alongside text labels, never as the only indicator.
+- No fake/real percentage or uncalibrated probability.
+- No unsupported accuracy badge.
+- Recommended actions are guidance, not evidence.
 
-- No single "fake/real" percentage or score.
-- No invented accuracy or confidence numbers.
-- No labeling of any individual as a criminal.
-- No advice to transfer money based on model output.
-- No claim that missing provenance proves fakery.
+## Future extension
 
----
-
-## Layout (1080 x 1920 mockup, see `mockups/04-trust-card.svg`)
-
-- Status bar and navigation bar (realistic Android).
-- Top header with result chip.
-- Four dimension rows with icons and short labels.
-- Evidence card with "found / not found / could not verify" sub-lines.
-- Recommended actions as clear buttons at bottom.
-- Dark graphite/navy surface with cyan/teal accent for the primary action.
+When a trusted-source or media-forensics engine is added, display its result only when supporting evidence and evaluation exist. Keep evidence publisher, URL, date, retrieval timestamp and excerpt inspectable.

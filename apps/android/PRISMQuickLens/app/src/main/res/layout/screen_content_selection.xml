@@ -3,7 +3,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface"
-    android:padding="16dp">
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:paddingStart="20dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="28dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,89 +16,141 @@
         android:orientation="vertical">
 
         <TextView
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Select Content"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="@color/onSurface" />
+            android:text="PRISM  /  INSPECT"
+            android:textColor="@color/primary"
+            android:textSize="10sp"
+            android:letterSpacing="0.14"
+            android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Choose what you want to inspect"
-            android:textSize="16sp"
+            android:layout_marginTop="13dp"
+            android:text="What should we inspect?"
+            android:textColor="@color/onSurface"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="23dp"
+            android:text="Choose the exact content. PRISM only analyses what you share or select."
             android:textColor="@color/onSurfaceVariant"
-            android:layout_marginBottom="24dp" />
+            android:textSize="14sp"
+            android:lineSpacingExtra="3dp" />
+
+        <Button
+            android:id="@+id/btnInspectScreen"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_prism_primary"
+            android:gravity="center_vertical"
+            android:paddingStart="17dp"
+            android:text="▣    Inspect current screen"
+            android:textAllCaps="false"
+            android:textColor="@color/onPrimary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnSelectText"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="Select Text"
+            android:layout_height="72dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_prism_option"
+            android:gravity="center_vertical"
+            android:paddingStart="17dp"
+            android:text="Aa    Paste or type text"
+            android:textAllCaps="false"
             android:textColor="@color/onSurface"
-            android:backgroundTint="@color/surfaceContainer"
-            android:layout_marginBottom="12dp" />
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnImportImage"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="Import Image"
+            android:layout_height="72dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_prism_option"
+            android:gravity="center_vertical"
+            android:paddingStart="17dp"
+            android:text="▧    Choose image"
+            android:textAllCaps="false"
             android:textColor="@color/onSurface"
-            android:backgroundTint="@color/surfaceContainer"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/btnShareToPrism"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="Share to PRISM"
-            android:textColor="@color/onSurface"
-            android:backgroundTint="@color/surfaceContainer"
-            android:layout_marginBottom="12dp" />
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnChooseScreenshot"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="Choose Screenshot"
+            android:layout_height="72dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_prism_option"
+            android:gravity="center_vertical"
+            android:paddingStart="17dp"
+            android:text="▣    Choose a screenshot"
+            android:textAllCaps="false"
             android:textColor="@color/onSurface"
-            android:backgroundTint="@color/surfaceContainer"
-            android:layout_marginBottom="12dp" />
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnShareToPrism"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_prism_option"
+            android:gravity="center_vertical"
+            android:paddingStart="17dp"
+            android:text="↗    How to share from another app"
+            android:textAllCaps="false"
+            android:textColor="@color/onSurface"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnStartCapture"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="Start Screen Capture"
+            android:layout_height="72dp"
+            android:layout_marginBottom="22dp"
+            android:background="@drawable/bg_prism_option"
+            android:gravity="center_vertical"
+            android:paddingStart="17dp"
+            android:text="◉    Capture with camera"
+            android:textAllCaps="false"
             android:textColor="@color/onSurface"
-            android:backgroundTint="@color/surfaceContainer"
-            android:layout_marginBottom="24dp" />
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:background="@color/surfaceContainer"
             android:padding="16dp">
 
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Important"
-                android:textSize="14sp"
+                android:text="PRIVATE BY DESIGN"
+                android:textColor="@color/primary"
+                android:textSize="10sp"
                 android:textStyle="bold"
-                android:textColor="@color/warning" />
+                android:letterSpacing="0.12" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="PRISM never reads other apps in the background. No AccessibilityService. Screen capture requires your explicit consent."
-                android:textSize="14sp"
+                android:layout_marginTop="7dp"
+                android:text="No AccessibilityService. No silent screen reading. For selected text, use Android's text-selection action or Share → PRISM. For screenshots, choose the image yourself."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="4dp" />
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
-
     </LinearLayout>
 </ScrollView>

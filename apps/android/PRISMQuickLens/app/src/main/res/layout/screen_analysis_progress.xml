@@ -4,171 +4,125 @@
     android:layout_height="match_parent"
     android:background="@color/surface"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:gravity="center_horizontal"
+    android:paddingStart="22dp"
+    android:paddingTop="30dp"
+    android:paddingEnd="22dp"
+    android:paddingBottom="24dp">
 
     <TextView
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Analyzing Content"
-        android:textSize="24sp"
+        android:text="PRISM  /  LOCAL CHECK"
+        android:textColor="@color/primary"
+        android:textSize="10sp"
         android:textStyle="bold"
-        android:textColor="@color/onSurface" />
+        android:letterSpacing="0.15" />
 
     <TextView
+        android:id="@+id/tvProgressTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Local assessment running on your device"
-        android:textSize="16sp"
+        android:layout_marginTop="22dp"
+        android:gravity="center"
+        android:text="Preparing your content"
+        android:textColor="@color/onSurface"
+        android:textSize="27sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvProgressSubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:gravity="center"
+        android:text="Processing only the item you selected."
         android:textColor="@color/onSurfaceVariant"
-        android:layout_marginBottom="24dp" />
+        android:textSize="14sp"
+        android:lineSpacingExtra="3dp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_marginTop="34dp"
+        android:background="@drawable/bg_prism_hero"
+        android:orientation="vertical"
+        android:padding="20dp">
 
-        <LinearLayout
+        <ProgressBar
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/primary"
+            android:layout_gravity="center_horizontal" />
+
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="4dp">
+            android:layout_marginTop="18dp"
+            android:gravity="center"
+            android:text="Your content stays on this device"
+            android:textColor="@color/onSurface"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
-            <View
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:background="@color/primary"
-                android:layout_marginEnd="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Content identification"
-                android:textSize="16sp"
-                android:textColor="@color/onSurface" />
-        </LinearLayout>
-
-        <LinearLayout
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="4dp">
-
-            <View
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:background="@color/surfaceContainer"
-                android:layout_marginEnd="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Language recognition"
-                android:textSize="16sp"
-                android:textColor="@color/onSurfaceVariant" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="4dp">
-
-            <View
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:background="@color/surfaceContainer"
-                android:layout_marginEnd="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Text &amp; metadata analysis"
-                android:textSize="16sp"
-                android:textColor="@color/onSurfaceVariant" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="4dp">
-
-            <View
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:background="@color/surfaceContainer"
-                android:layout_marginEnd="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Scam signal assessment"
-                android:textSize="16sp"
-                android:textColor="@color/onSurfaceVariant" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="4dp">
-
-            <View
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:background="@color/surfaceContainer"
-                android:layout_marginEnd="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Optional forensic assessment"
-                android:textSize="16sp"
-                android:textColor="@color/onSurfaceVariant" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="24dp">
-
-            <View
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:background="@color/surfaceContainer"
-                android:layout_marginEnd="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Optional online verification"
-                android:textSize="16sp"
-                android:textColor="@color/onSurfaceVariant" />
-        </LinearLayout>
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="No background screen reading. No automatic cloud upload."
+            android:textColor="@color/onSurfaceVariant"
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <ProgressBar
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
-        android:indeterminate="true" />
+        android:layout_marginTop="15dp"
+        android:background="@drawable/bg_prism_card"
+        android:orientation="vertical"
+        android:padding="17dp">
 
-    <TextView
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="01   Content selected by you"
+            android:textColor="@color/onSurface"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="11dp"
+            android:text="02   On-device OCR or text assessment"
+            android:textColor="@color/onSurface"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="11dp"
+            android:text="03   Trust Card with explicit limitations"
+            android:textColor="@color/onSurface"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Processing — no data leaves your device"
-        android:textSize="14sp"
-        android:textColor="@color/onSurfaceVariant"
-        android:gravity="center"
-        android:layout_marginBottom="24dp" />
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
     <Button
         android:id="@+id/btnCancelScan"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="54dp"
+        android:background="@drawable/bg_prism_option"
         android:text="Cancel"
+        android:textAllCaps="false"
         android:textColor="@color/onSurface"
-        android:backgroundTint="@color/surfaceContainer" />
-
+        android:textSize="14sp" />
 </LinearLayout>

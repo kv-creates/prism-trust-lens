@@ -1,62 +1,77 @@
-# PRISM — Krishna's Phase 1 Product Package
+# PRISM — Product and Android Proof-of-Concept Package
 
-**Branch:** `docs/krishna-phase1-product`
-**Owner:** Krishna (Product design, Android UX, mobile interaction architecture, privacy UX, system diagrams, Phase 1 presentation content)
-**Event:** HackNova 2027 — Phase 1
+**Branch:** `feat/krishna-quicklens`  
+**Owner:** Krishna — Android and offline ML  
+**Backend owner:** Paarth — evidence service and responsible-AI evaluation  
+**Event:** HackNova'27 2.0 — TrustAI PS 4.3
 
 ## Purpose
 
-This directory contains Krishna's complete Phase 1 submission for PRISM (Privacy-first Reality Intelligence & Safety Monitor), an Android-first, offline-first universal trust lens for protecting citizens from AI-enabled fraud and misinformation.
+This directory contains the PRISM product definition, Android interaction specifications, architecture, privacy design and Round 1 presentation material. The repository also contains a working Android proof of concept: a floating contextual lens, user-selected text/image entry, explicit one-shot full-screen capture, on-device OCR, an English scam-signal model and a Trust Card.
 
-Per HackNova Phase 1 rules, this is **documentation, static diagrams, and mockups only**. No runnable Android app, no Kotlin/Java code, no APK, no backend, and no ML models are included here. Working-app development is reserved for Phase 2.
+The code is a proof of concept, not a production fraud or deepfake detector. The current model is English-only and was trained/evaluated on synthetic samples. The Android app does not currently perform factual claim verification, media forensics, provenance verification, continuous/background screen monitoring or Hindi/Marathi model inference.
 
-## What Parth owns (do not touch)
+## Current capabilities
 
-Parth owns AI/ML, scam-detection research, backend intelligence, fairness evaluation, explainability, and model documentation. His work lives under `docs/parth/`, `ml/`, `services/`, and `tests/`. This package only defines the **interfaces** to those components; it does not implement them.
+- Draggable, user-enabled floating Android lens with contextual action panel.
+- Android PROCESS_TEXT selected-text route in supported host apps.
+- ACTION_SEND text/image share routes.
+- User-consented one-shot full-screen capture using Android MediaProjection; selected image/screenshot picker and camera photo.
+- Bundled ML Kit Latin OCR; image pixels are not authenticated.
+- Offline TF-IDF + Logistic Regression assessment of English scam/manipulation signals.
+- Trust Card that separates scam risk from media authenticity, claim credibility and provenance.
+- Local scan history and Preferences DataStore settings.
+- FastAPI verification scaffold that deliberately returns UNVERIFIED until a trusted provider is connected.
+
+## Team ownership
+
+### Krishna — Android and offline ML
+
+- Android application, overlay, permissions and input UX.
+- On-device OCR and English offline model.
+- Model training/export/evaluation scripts and Kotlin parity.
+- Trust Card, history, privacy UX, mobile integration and product docs.
+
+### Paarth — backend and responsible-AI evaluation
+
+- FastAPI verification service and trusted-source provider.
+- Claim retrieval, corroboration and evidence provenance.
+- API safety, failure handling, rate limits and URL protections.
+- Fairness evaluation, red-team tests and model/system card.
+
+Paarth's current repository work is recorded in `docs/parth/` and `services/api/`. The `ml/` model pipeline in this branch is Krishna's offline Android model work.
 
 ## Directory structure
 
-```
-docs/krishna/
-├── README.md                      # This file
-├── PRODUCT_BRIEF.md               # One-page product concept & value proposition
-├── PROBLEM_DEFINITION.md          # Problem statement, Indian context, PS 4.3
-├── PRODUCT_REQUIREMENTS.md        # Functional & non-functional requirements
-├── ANDROID_USER_JOURNEY.md        # End-to-end Android user journey
-├── ANDROID_PERMISSION_FLOW.md     # Overlay, MediaProjection, share-intent permissions
-├── ANDROID_COMPONENT_SPEC.md      # Android UI component specifications
-├── TRUST_CARD_SPEC.md             # Trust Card result screen specification
-├── OFFLINE_ONLINE_EXPERIENCE.md   # Offline-first vs online verification UX
-├── PRIVACY_AND_CONSENT_UX.md      # Privacy UX and consent design
-├── ACCESSIBILITY_AND_LOCALISATION.md  # Accessibility & multilingual (EN/HI/MR)
-├── TECHNICAL_ARCHITECTURE.md      # Proposed architecture & module split
-├── API_INTEGRATION_REQUIREMENTS.md  # API boundary contract (Krishna <-> Parth)
-├── PHASE1_DECK_CONTENT.md         # 10-12 slide presentation outline
-├── DEMO_STORYBOARD.md             # Demo walkthrough for the 36-hour hackathon
-├── IMPLEMENTATION_ROADMAP.md      # Feasible two-person roadmap
-├── diagrams/                      # Mermaid diagrams
-│   ├── system-architecture.mmd
-│   ├── user-journey.mmd
-│   ├── android-permission-flow.mmd
-│   ├── offline-online-flow.mmd
-│   └── responsibility-split.mmd
-└── mockups/                       # Static SVG mockups (1080 x 1920)
-    ├── 01-onboarding.svg
-    ├── 02-floating-lens.svg
-    ├── 03-content-selection.svg
-    ├── 04-trust-card.svg
-    └── 05-privacy-settings.svg
-```
+- `PRODUCT_BRIEF.md` — product intent and current implementation scope.
+- `PROBLEM_DEFINITION.md` — PS 4.3 problem framing and constraints.
+- `PRODUCT_REQUIREMENTS.md` — implemented requirements and explicit non-goals.
+- `ANDROID_USER_JOURNEY.md` — tested-intent user workflow and limits.
+- `ANDROID_PERMISSION_FLOW.md` — overlay, picker, share and foreground-service permissions.
+- `ANDROID_COMPONENT_SPEC.md` — current mobile UI and interaction system.
+- `TRUST_CARD_SPEC.md` — result semantics and uncertainty rules.
+- `OFFLINE_ONLINE_EXPERIENCE.md` — current offline path and future API gate.
+- `PRIVACY_AND_CONSENT_UX.md` — actual data handling and consent surfaces.
+- `ACCESSIBILITY_AND_LOCALISATION.md` — English-only current state and language roadmap.
+- `TECHNICAL_ARCHITECTURE.md` — app/model/backend boundaries.
+- `API_INTEGRATION_REQUIREMENTS.md` — shared mobile/backend contract.
+- `PHASE1_DECK_CONTENT.md` — Round 1 presentation content.
+- `DEMO_STORYBOARD.md` — truthful demo walkthrough.
+- `IMPLEMENTATION_ROADMAP.md` — two-person next steps.
+- `diagrams/` and `mockups/` — conceptual diagrams and static design references, not device screenshots.
 
-## Compliance highlights
+## Responsible-AI commitments
 
-- User-initiated only — no AccessibilityService, no silent screen monitoring.
-- Offline by default; online deep verification is opt-in.
-- No single "fake/real" score — four separate result states.
-- Four assessed dimensions: Media Authenticity, Claim Credibility, Scam/Manipulation Risk, Media Provenance.
-- Responsible AI aligned to PS 4.3: fairness testing across EN/HI/MR, evidence-based explanations, privacy-first data handling.
-- All detection metrics left blank pending Parth's evaluation.
+- No silent or continuous screen reading; each capture requires Android's explicit MediaProjection consent.
+- No AccessibilityService.
+- Screen frames are OCR'd on-device and are not automatically uploaded.
+- No single combined fake/real score.
+- LOW_RISK is not “verified safe”.
+- Missing provenance does not prove fakery.
+- Unchecked dimensions remain NOT_CHECKED / NOT_ASSESSED.
+- Synthetic model metrics are disclosed as synthetic-only, not real-world performance.
+- Hindi/Marathi support is not claimed before separate language evaluation.
 
-## Next steps
+## Validation and next steps
 
-Review each document, confirm the mockups match the specs, then commit and push on `docs/krishna-phase1-product`. See `IMPLEMENTATION_ROADMAP.md` for the Phase 2 build plan.
+The GitHub Actions workflow runs Android unit tests, lint, APK assembly and FastAPI tests. The next engineering gates are device-level validation, trusted-source provider integration, evidence corroboration, and independently measured performance and fairness.

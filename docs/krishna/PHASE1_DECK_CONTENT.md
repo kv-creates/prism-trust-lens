@@ -1,201 +1,117 @@
 # PRISM — Phase 1 Presentation Deck Content
 
-**Project:** PRISM — Privacy-first Reality Intelligence & Safety Monitor  
-**Event:** HackNova 2027 — Phase 1  
-**Owner:** Krishna  
-**Format:** 10–12 slides (outline only — no paragraphs on slides)
+**Event:** HackNova'27 2.0  
+**Challenge:** TrustAI — PS 4.3, protecting citizens from AI-enabled fraud and misinformation  
+**Project:** PRISM — Privacy-first Reality Intelligence & Safety Monitor
 
----
+## Slide 1 — Proposition
 
-## Slide 1 — Project identity & one-line proposition
+**PRISM: Verify before you trust.**
 
-**Title:** PRISM — Privacy-first Reality Intelligence & Safety Monitor
+A user-controlled Android trust lens that lets people inspect selected text and screenshots through an offline English scam-signal model, without silently reading other apps or uploading content.
 
-**One-line proposition:**
-"An Android floating lens that lets any citizen instantly check suspicious messages, images, videos, voice notes, URLs, and QR codes for AI fraud and misinformation — offline by default, no chatbot to open."
+**Visual:** PRISM floating lens and contextual action panel.
 
-**Visual:** PRISM logo + floating lens bubble mockup.
+## Slide 2 — The problem
 
-**Tagline:** Verify before you trust.
+- Suspicious messages, screenshots and impersonation attempts arrive through everyday apps.
+- Users often have to leave the app, copy content into a separate tool or guess whether a message is safe.
+- A single real/fake label can hide uncertainty and confuse scam risk with factual truth.
+- Privacy matters: personal conversations should not be uploaded by default.
 
----
+**Context:** India has multilingual and mixed-language communication needs. The current PRISM model is English-only; broader language support is a validation target, not a current claim.
 
-## Slide 2 — Real-world problem & Indian context
+## Slide 3 — Gap and product thesis
 
-**The problem:**
-- AI-generated fraud and misinformation spread through WhatsApp messages, screenshots, voice notes, images, videos, URLs, QR codes.
-- Non-technical users have no quick, trustworthy way to check content.
+PRISM proposes a contextual trust interface with four independent dimensions:
+- Scam/manipulation risk.
+- Claim credibility.
+- Media authenticity.
+- Media provenance.
 
-**Indian context:**
-- Vernacular-language messaging (Hindi, Marathi) carries scams using urgency, impersonation, financial pressure.
-- Constrained networks — cloud-only tools fail.
-- Low technical literacy — opaque scores are not actionable.
+The current Android proof of concept implements the user-controlled entry flow and English text scam-signal assessment. The other dimensions are explicitly shown as NOT_CHECKED / NOT_ASSESSED until real engines exist.
 
-**Visual:** Map of India + sample suspicious content thumbnails (message, voice note, QR).
+**Differentiation hypothesis:** In-context entry, offline-first assessment and explicit uncertainty. Validate competitor comparisons before making superiority claims.
 
-**Source note:** Observed problem pattern — proposed hypothesis, not a sourced statistic.
+## Slide 4 — Refined PS 4.3 statement
 
----
+Citizens need a privacy-respecting way to inspect suspicious digital content and understand what available evidence can and cannot establish, especially when AI-enabled impersonation and misinformation exploit urgency and low trust.
 
-## Slide 3 — Existing solution limitations & the gap
+## Slide 5 — How PRISM works today
 
-**Limitations of current tools:**
-- Single-modality detectors (image OR video OR audio).
-- One opaque "real/fake" score — no explanation.
-- Rarely support Indian languages.
-- Require cloud uploads — privacy concern for personal messages.
-- No lightweight in-context Android lens.
-
-**The gap PRISM fills:**
-- Contextual trust engine — four separate dimensions, never one score.
-- Multilingual: English, Hindi, Marathi.
-- Offline by default; online deep verification opt-in.
-- Floating lens for in-context checking.
-
-**Differentiation:** Proposed — not yet validated against specific competitors.
-
----
-
-## Slide 4 — Refined PS 4.3 problem statement
-
-> Citizens need a privacy-first, offline-capable, multilingual tool to assess suspicious digital content — messages, images, screenshots, videos, voice notes, URLs, and QR codes — for AI-enabled fraud and misinformation, without opening a chatbot, without manual uploads, and without being misled by a single fake/real score.
-
-**PS 4.3 alignment:** Deepfakes, voice cloning, synthetic scams, misleading information, citizen awareness, multilingual verification.
-
----
-
-## Slide 5 — PRISM proposed solution
-
-**How it works (5 steps):**
 1. User enables the PRISM floating lens.
-2. User taps it when suspicious content appears.
-3. User selects what to inspect (text, image, screenshot, share, capture).
-4. PRISM performs a local assessment.
-5. User optionally enables online deep verification → Trust Card.
+2. User taps it to open an animated contextual action panel.
+3. User supplies content via Android text selection, Share, paste/type or image picker.
+4. On images, on-device Latin OCR extracts readable text.
+5. The English offline model assesses scam/manipulation signals.
+6. The Trust Card reports the result and keeps unassessed dimensions visible.
 
-**Four dimensions assessed separately:**
-- A. Media Authenticity — manipulation / synthetic indicators.
-- B. Claim Credibility — supported / contradicted / misleading / unverifiable.
-- C. Scam / Manipulation Risk — urgency, impersonation, intimidation, financial pressure.
-- D. Media Provenance — content credentials (missing ≠ fake).
+**Visual:** Floating lens → content selection → OCR/text review → Trust Card.
 
-**Four result states:** HIGH RISK / MISLEADING / EVIDENCE SUPPORTS / UNVERIFIED.
+## Slide 6 — Product experience
 
-**Visual:** Mockup of floating lens → Trust Card.
+- Onboarding explains the actual scope and permissions.
+- Floating bubble and contextual action panel.
+- Text selection / Share / image picker.
+- Editable OCR/text preview.
+- Local assessment screen.
+- Trust Card, local history and privacy settings.
 
----
+**Note:** Live screen capture is not implemented.
 
-## Slide 6 — Android user experience & visual storyboard
+## Slide 7 — Technical USP
 
-**Six screens:**
-1. Onboarding (permissions, offline default, data, disable lens).
-2. Floating lens (draggable, tappable, enable/disable).
-3. Content selection (text, image, share, screenshot, capture).
-4. Scanning experience (stages: identification, language, metadata, scam signals, forensics, online).
-5. Trust Card (result state, 4 dimensions, evidence, actions).
-6. Settings & privacy (offline/online, lens, permissions, history, delete, language).
+- Contextual overlay instead of a separate chatbot workflow.
+- Explicit user selection; no AccessibilityService or background scraping.
+- Offline English scam-signal inference.
+- No single fake/real score.
+- Honest NOT_CHECKED / NOT_ASSESSED states.
 
-**Visual:** 01-onboarding.svg, 02-floating-lens.svg, 03-content-selection.svg, 04-trust-card.svg, 05-privacy-settings.svg.
+**Status:** The Android entry flow and local text-risk model are implemented. Broader multi-modal checks remain proposed.
 
-**Label:** All mockups are proposed UI designs, not a built product.
+## Slide 8 — Architecture and team
 
----
+**Krishna**
+- Android application, overlay, input routes and privacy UX.
+- Offline English model, training/export pipeline and model parity tests.
+- Trust Card and mobile integration.
 
-## Slide 7 — Unique innovation & competitive differentiation
+**Paarth**
+- FastAPI verification backend.
+- Trusted-source retrieval and claim verification.
+- Evidence provenance, corroboration, backend tests, red-team and fairness evaluation.
 
-**Not a basic deepfake detector.**
+**Current backend state:** API scaffold returns UNVERIFIED until a trusted evidence provider is integrated.
 
-| Dimension | PRISM | Typical detector |
-|---|---|---|
-| Output | 4 states, 4 separate dimensions | 1 fake/real score |
-| Languages | EN/HI/MR | Mostly English |
-| Default mode | Offline | Cloud-only |
-| Access | Floating lens in any app | Open separate app |
-| Explanation | Evidence + reason codes + actions | Opaque score |
+## Slide 9 — Responsible AI
 
-**Innovation:** Contextual trust engine + in-context Android lens + privacy-first offline design.
+- Scam signals are not proof of fraud or intent.
+- LOW_RISK is not verified safe.
+- Claim credibility is not inferred from scam-risk score.
+- Missing provenance does not prove fakery.
+- Current model is English-only and trained/tested on synthetic data.
+- Current held-out synthetic set: 68 examples; precision 0.86, recall 0.8958, F1 0.8776, FPR 0.35. These are not real-world accuracy estimates.
+- No Hindi/Marathi fairness result is claimed.
+- No raw content upload in the current Android scan flow.
 
-**Status:** Proposed differentiators — to be validated in Phase 2.
+## Slide 10 — Feasibility and next engineering gates
 
----
+**Existing proof of concept:** Android app, contextual lens, user-selected content routes, bundled Latin OCR, English local model, Trust Card, local history, API scaffold and tests.
 
-## Slide 8 — Technical architecture & offline/online model
+**Next:** device validation, evidence provider, API integration with explicit consent, expanded evaluation data, language-sliced fairness and media forensics only after appropriate validation.
 
-**Two-layer architecture:**
-- Krishna (Android UI): floating lens, 6 screens, permissions, Trust Card, mock adapter.
-- Parth (intelligence): scam detection, media forensics, claim verification, risk scoring, explainability, fairness.
+## Slide 11 — Evaluation plan
 
-**Boundary:** Shared `AnalysisResult` contract (Krishna defines; Parth implements).
+- Install/open and permission lifecycle testing on representative devices.
+- Selected-text integration across supported host apps.
+- Share and picker URI handling.
+- OCR tests with readable and unreadable screenshots.
+- Offline model precision/recall/F1/FPR and false-positive review.
+- API empty-evidence, timeout and provider-failure tests.
+- Fairness slices only when appropriate language datasets exist.
 
-**Offline/online:** Local processing default; online deep verification opt-in with explicit consent.
+## Slide 12 — Close
 
-**Visual:** system-architecture.mmd + offline-online-flow.mmd.
+**PRISM is not another unverified “fake detector.”** It is a privacy-first contextual workflow that tells users which signal was assessed, what remains unknown and what safe next step they can take.
 
----
-
-## Slide 9 — Responsible AI, privacy & fairness
-
-**Responsible AI:**
-- Deepfakes, voice cloning, synthetic scams, misleading info addressed via 4 dimensions.
-- Citizen awareness through plain-language Trust Cards.
-- Multilingual verification (EN/HI/MR).
-
-**Fairness:** English, Hindi, Marathi results tested separately; error rates compared (scores blank pending Parth).
-
-**Explainability:** Evidence-based reason codes. Does not claim SHAP explains every LLM output.
-
-**Privacy:** Synthetic/openly licensed data only; no real personal data; no silent monitoring; no unnecessary uploads.
-
-**AI Safety:** No labeling individuals as criminals; no certainty from weak signals; no money-transfer advice; always a verification route.
-
-**Future research only:** Federated learning, differential privacy (not MVP).
-
----
-
-## Slide 10 — Prototype roadmap & feasibility
-
-**Phase 1 (now):** Documentation, mockups, architecture, API contract, mock adapter. (This deck.)
-
-**Phase 2 (36-hour hackathon):** Build Android app — floating lens, 6 screens, mock engine integration, demo Trust Card.
-
-**Future:** Parth's real engines, online verification, video/voice forensics, expanded languages.
-
-**Feasibility:** Two-person team; Krishna builds UI, Parth builds engines; mock adapter lets them work in parallel.
-
-**Visual:** IMPLEMENTATION_ROADMAP timeline.
-
----
-
-## Slide 11 — Expected impact & evaluation methodology
-
-**Expected impact (proposed, unvalidated):**
-- Citizens can verify suspicious content in seconds, in-context.
-- Reduced success of urgency/impersonation scams in EN/HI/MR.
-- Transparent uncertainty reduces false trust in opaque scores.
-
-**Evaluation methodology (proposed):**
-- User-comprehension testing of Trust Card (blank pending Phase 2).
-- Fairness: error rates compared across EN/HI/MR (blank pending Parth).
-- False-positive / false-negative rates (blank pending Parth).
-
-**Note:** All metrics intentionally left blank — not yet measured.
-
----
-
-## Slide 12 — Team roles & conclusion
-
-**Krishna:** Product design, Android UX, mobile interaction architecture, privacy UX, system diagrams, Phase 1 presentation.
-
-**Parth:** AI/ML, scam detection research, backend intelligence, fairness evaluation, explainability, model documentation.
-
-**Conclusion:** PRISM is a privacy-first, offline-capable, multilingual contextual trust engine for citizens — technically defensible for Phase 1, buildable by two people in Phase 2.
-
-**Next:** Build Android MVP in Phase 2 with mock adapter, then integrate Parth's engines.
-
----
-
-## Slide sourcing & hypothesis labels
-
-- **Sourced facts:** Android `SYSTEM_ALERT_WINDOW` overlay permission; Android `MediaProjection` screen capture; HackNova Phase 1 allows documentation/mockups, working app in Phase 2.
-- **Proposed features:** All PRISM functionality described here.
-- **Unvalidated hypotheses:** Impact metrics, competitor capabilities, language error rates — all blank pending evaluation.
+**Team:** Krishna — Android + offline ML. Paarth — backend + evidence verification + fairness.

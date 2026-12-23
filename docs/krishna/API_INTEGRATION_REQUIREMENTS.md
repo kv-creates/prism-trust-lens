@@ -1,73 +1,52 @@
 # API Integration Requirements
 
-**Project:** PRISM  
-**Owner:** Krishna (defines boundary) & Parth (implements intelligence side)  
-**Phase:** HackNova 2027 — Phase 1
+**Mobile owner:** Krishna  
+**Backend owner:** Paarth  
+**Contract:** `docs/API_CONTRACT.md`
 
----
+## Current integration status
 
-## Purpose
+The FastAPI service scaffold is in `services/api/`. The Android app has a network-client boundary in `PrismApi.kt`, but the current scan flow is offline-only and does not call the API.
 
-This document defines the boundary between Krishna's Android UI layer and Parth's intelligence layer. Krishna owns the Android side of the boundary; Parth owns the engine side. Neither side depends on the other's internal implementation.
+The service currently:
+- Provides `GET /health`.
+- Provides `POST /api/v1/verify`.
+- Validates request shape and content length.
+- Returns `UNVERIFIED`, empty evidence and `provider_status=not_configured`.
+- Does not fetch sources, verify claims or inspect media.
 
----
+## Ownership
 
-## Boundary contract
+### Krishna
 
-The Android UI calls Parth's engines through a single interface:
+- Android request/response integration.
+- Per-scan consent UX and offline fallback.
+- Local OCR and offline scam-risk assessment.
+- Ensure no raw image/audio/video is uploaded by default.
+- Map backend fields to Trust Card without merging dimensions.
 
-```
-interface TrustEngine {
-  suspend fun analyze(request: AnalysisRequest): AnalysisResult
-}
+### Paarth
 
-data class AnalysisRequest(
-  val content: ContentInput,
-  val contentType: ContentType,
-  val language: Language?,
-  val onlineVerificationEnabled: Boolean = false,
-  val forensicAssessmentEnabled: Boolean = false
-)
+- Trusted-source provider and retrieval layer.
+- Claim verification and independent corroboration.
+- Evidence provenance: publisher, URL, publication/updated date, retrieval time and excerpt.
+- Safe URL handling, source controls, rate limits and timeouts.
+- Fairness and red-team evaluation.
+- Backend test suite and model/system card.
 
-sealed class ContentInput {
-  data object Text(val text: String) : ContentInput()
-  data class Image(val uri: Uri) : ContentInput()
-  data class Video(val uri: Uri) : ContentInput()
-  data class Audio(val uri: Uri) : ContentInput()
-  data class Url(val url: String) : ContentInput()
-  data class QrCode(payload: String) : ContentInput()
-}
-```
+## Required request
 
-`AnalysisResult` is defined in `TECHNICAL_ARCHITECTURE.md` (shared analysis result contract).
+`POST /api/v1/verify` accepts schema version, request ID, input type, extracted text, language hint and explicit online-verification flag. The mobile client should send only user-approved text, not the raw selected image.
 
----
+## Required response behaviour
 
-## Error handling
+- Missing provider, timeout, empty sources or conflicting sources must produce UNVERIFIED.
+- No evidence may be invented.
+- Claim credibility and scam risk must remain separate.
+- Every evidence item must be independently inspectable.
+- The app must retain its offline result if online verification fails.
+- A language-specific capability can be exposed only after evaluation on that language.
 
-- Engine returns a result with `overallState = UNVERIFIED` when it cannot assess, rather than crashing.
-- Network failures during online verification fall back gracefully to offline result.
-- UI shows "could not be verified" for failed engine outputs; never invents a result.
+## Integration gate
 
----
-
-## Mock adapter
-
-Until Parth's engine is ready, Krishna's UI uses a mock `TrustEngine` that returns fixture `AnalysisResult`s. The mock is clearly marked and exercises every dimension, state, and error path.
-
----
-
-## Versioning & evolution
-
-- The contract is versioned (v1 for Phase 1).
-- Parth may extend `AnalysisResult` with additional fields in Phase 2 without breaking Krishna's UI, provided existing fields remain stable.
-- Any change to `AnalysisRequest` requires coordination between Krishna and Parth.
-
----
-
-## What Krishna does NOT do
-
-- No ML model implementation.
-- No scam-detection, media-forensics, or claim-verification logic.
-- No backend API implementation.
-- No fairness evaluation or explainability implementation (interfaces only).
+Do not switch on online verification in the Android UI until a real provider is connected, tested, documented and reviewed for privacy and evidence quality.

@@ -1,45 +1,45 @@
 # Android Permission Flow
 
-**Project:** PRISM  
-**Owner:** Krishna  
-**Phase:** HackNova 2027 — Phase 1
+**Project:** PRISM QuickLens  
+**Owner:** Krishna — Android + offline model  
+**Phase:** HackNova'27 2.0 — TrustAI PS 4.3
 
----
+## Permissions and entry points in the current build
 
-## Permissions PRISM requests
-
-| Permission | Purpose | Grant method | When requested |
+| Capability | Android mechanism | Permission / consent | Current status |
 |---|---|---|---|
-| `SYSTEM_ALERT_WINDOW` (overlay) | Display the floating lens bubble on top of other apps. | Android Settings → Special app access → Display over other apps | First launch, after onboarding |
-| `MediaProjection` | Capture the screen when the user explicitly chooses screen capture. | System-provided dialog (user must tap "Start now") | At time of screen capture, only |
-| `READ_MEDIA_IMAGES` / photo picker | Import an image from gallery. | Android photo picker (no permission required on modern Android) | At time of image import |
-| Internet (optional) | Online deep verification. | Declared but only used when user opts in | At time of online verification |
+| Floating lens | `TYPE_APPLICATION_OVERLAY` | User grants **Display over other apps** in Android Settings | Implemented |
+| Keep the lens available | Foreground service using `specialUse` | `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE`; ongoing notification; user enables the lens | Implemented |
+| Selected text | `ACTION_PROCESS_TEXT` | Android's own text-selection menu; supported apps only | Implemented |
+| Shared text or image | `ACTION_SEND` / `ACTION_SEND_MULTIPLE` | User invokes Share and chooses PRISM; Android grants URI access | Implemented |
+| Image or screenshot | System content picker via `GetContent` | User chooses a specific image; no broad gallery permission is needed | Implemented |
+| Camera photo | `TakePicture` + FileProvider | User launches the external camera app | Implemented |
+| Internet | Declared for the API boundary | No content is uploaded by the current Android scan flow | API scaffold only |
+| Live screen capture | MediaProjection | A system consent dialog would be required | Not implemented |
 
----
+## Actual permission flow
 
-## Permission flow diagram (see `diagrams/android-permission-flow.mmd`)
+1. User opens PRISM and enables the floating lens.
+2. PRISM opens Android's **Display over other apps** settings when needed.
+3. After permission is granted, PRISM starts its user-visible overlay foreground service and shows an ongoing notification.
+4. User taps the bubble. A compact contextual action panel appears.
+5. The user chooses paste/type text, chooses an image/screenshot, or opens the full PRISM app.
+6. For selected text, the user selects text in the source app and chooses PRISM from Android's text-selection toolbar. Apps that do not expose this action can use Share or copy/paste.
+7. The user reviews OCR text, then starts the local English scam-signal assessment.
 
-1. App launches → Onboarding explains permissions.
-2. User taps "Enable floating lens" → system opens overlay permission settings.
-3. User grants overlay → floating lens appears.
-4. User taps lens → Content Selection screen.
-5. If user chooses screen capture → MediaProjection system dialog → user taps Start.
-6. If user shares content from another app → share intent delivers content to PRISM (no extra permission).
-7. If user opts into online verification → internet used only for that scan.
+## Privacy boundaries
 
----
+- No AccessibilityService.
+- No hidden window scraping or automatic screen reading.
+- No silent clipboard polling.
+- No automatic upload of text or images from the Android app.
+- Images are used as user-selected OCR input; OCR does not authenticate image pixels.
+- Scan history stores a short text preview and result locally. The user can delete individual records or clear history.
 
-## What PRISM does NOT do (explicit boundaries)
+## Foreground service declaration
 
-- **No AccessibilityService** to read other applications' screens or content.
-- **No silent background screen monitoring** or recording.
-- **No content accessed without user initiation** (tap lens, choose capture, or share).
-- **No cloud upload by default** — online verification only when explicitly opted in.
+The floating overlay is declared as a `specialUse` foreground service because it is a user-enabled, persistent, visible overlay rather than a data-sync task. The manifest includes a subtype description. If distributing through Google Play, the matching special-use declaration must also be completed and reviewed in Play Console.
 
----
+## Explicitly not implemented
 
-## User controls
-
-- Disable floating lens anytime via Settings toggle or Android Settings (revoke overlay permission).
-- Revoke screen-capture permission anytime; PRISM does not persist a MediaProjection grant across sessions.
-- Clear temporary history and delete all local data via Settings.
+MediaProjection screen capture is not part of this build. The UI does not claim that PRISM can inspect a live screen automatically.

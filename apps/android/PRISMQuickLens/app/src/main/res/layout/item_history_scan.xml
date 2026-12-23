@@ -2,73 +2,68 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginBottom="9dp"
+    android:background="@drawable/bg_prism_card"
     android:orientation="vertical"
-    android:background="@color/surfaceContainer"
-    android:padding="16dp"
-    android:layout_marginBottom="8dp">
+    android:padding="15dp">
+
+    <TextView
+        android:id="@+id/tvHistoryPreview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:textColor="@color/onSurface"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/tvHistoryPreview"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textSize="14sp"
-            android:textColor="@color/onSurface"
-            android:maxLines="2"
-            android:ellipsize="end" />
-
-        <TextView
-            android:id="@+id/tvHistoryScore"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="14sp"
-            android:textColor="@color/primary"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="4dp">
 
         <TextView
             android:id="@+id/tvHistoryState"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
+            android:layout_marginEnd="9dp"
             android:textColor="@color/onSurfaceVariant"
-            android:layout_marginEnd="12dp" />
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/tvHistoryRisk"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="@color/onSurfaceVariant"
-            android:layout_marginEnd="12dp" />
+            android:layout_marginEnd="9dp"
+            android:textColor="@color/primary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvHistoryTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="@color/onSurfaceVariant" />
+            android:textColor="@color/onSurfaceVariant"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvHistoryScore"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
     </LinearLayout>
 
     <Button
         android:id="@+id/btnHistoryDelete"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
-        android:text="Delete"
-        android:textColor="@color/error"
-        android:backgroundTint="@android:color/transparent"
+        android:layout_height="35dp"
         android:layout_gravity="end"
-        android:layout_marginTop="8dp" />
-
+        android:layout_marginTop="5dp"
+        android:background="@android:color/transparent"
+        android:text="Delete"
+        android:textAllCaps="false"
+        android:textColor="@color/error"
+        android:textSize="12sp" />
 </LinearLayout>

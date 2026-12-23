@@ -1,67 +1,58 @@
-# Implementation Roadmap
+# PRISM Implementation Roadmap
 
-**Project:** PRISM  
-**Owner:** Krishna (Android/UI) & Parth (AI/ML)  
-**Phase:** HackNova 2027  
-**Team:** Two people
+**Hackathon:** HackNova'27 2.0 — TrustAI PS 4.3  
+**Team:** Krishna and Paarth
 
----
+## Current baseline
 
-## Phase 1 — Now (documentation & mockups)
+The repository contains an Android proof of concept, an offline English text-risk model, a FastAPI verification scaffold, a shared API contract and Round 1 documentation.
 
-**Krishna:**
-- Product brief, problem definition, requirements.
-- Android UX spec, component spec, Trust Card spec.
-- Permission flow, offline/online UX, privacy & consent UX.
-- Accessibility & localisation (EN/HI/MR).
-- Technical architecture, API integration requirements.
-- Presentation deck content, demo storyboard.
-- 5 Mermaid diagrams, 5 SVG mockups.
-- Mock analysis adapter specification (contract only).
+### Krishna — Android and offline ML
 
-**Parth:** (documented only — not Krishna's work)
-- Scam detection, media forensics, claim verification designs.
-- Fairness evaluation plan, explainability design, model card outline.
+- Android application and visual system.
+- Floating contextual lens and overlay permission flow.
+- Android selected-text, share, image-picker and camera entry points.
+- Bundled on-device Latin OCR.
+- Offline TF-IDF + Logistic Regression scam-signal model and model export pipeline.
+- Trust Card, local history, privacy controls, Android tests and integration.
 
-**Deliverable:** This Phase 1 submission package.
+### Paarth — backend and responsible-AI evaluation
 
----
+- FastAPI verification service and provider integration.
+- Trusted-source evidence retrieval and claim verification.
+- Evidence provenance, corroboration and safe failure behaviour.
+- Fairness evaluation protocol and measured language/content slices.
+- Backend red-team tests, model/system card and evaluation reports.
 
-## Phase 2 — 36-hour hackathon (build the Android app)
+The existing API service is a scaffold and currently returns UNVERIFIED. Trusted-source retrieval and claim verdicts are not implemented yet.
 
-**Krishna:**
-- Android app project (Kotlin, Gradle, manifest).
-- Floating lens with `SYSTEM_ALERT_WINDOW` permission.
-- All 6 screens (onboarding, lens, content selection, scanning, Trust Card, settings).
-- Share-intent receiver, MediaProjection capture, photo picker.
-- Settings & local privacy controls (history, clear, delete, language).
-- Integrate mock adapter to drive UI.
+## Round 1 submission
 
-**Parth:**
-- Implement scam detection, media forensics, claim verification engines.
-- Implement `TrustEngine` API per contract.
-- Fairness evaluation setup, explainability reason codes, model card.
+- Problem statement and PS 4.3 mapping.
+- Distinctive USP and architecture.
+- Android proof-of-concept storyboard and screenshots.
+- Shared API contract and team responsibility split.
+- Model card, fairness plan, limitations and validation plan.
+- Clear separation between implemented capabilities and proposed capabilities.
 
-**Integration:**
-- Replace mock adapter with Parth's real engine via the shared `AnalysisResult` contract.
-- Demo a working offline-first scan → Trust Card.
+## Phase 2 engineering priorities
 
----
+1. Validate the Android UI, selected-text action, picker, Share and overlay on representative devices.
+2. Add instrumentation and repeatable tests for permission and lifecycle behaviour.
+3. Implement a reviewed trusted-source provider behind the FastAPI contract.
+4. Add source provenance, independent corroboration and conflict handling.
+5. Integrate the online path only with explicit per-scan consent and offline fallback.
+6. Build properly licensed/consented evaluation sets and report precision, recall, FPR and calibration by language and input type.
+7. Expand media forensics and languages only after separate evaluation.
 
-## Post-hackathon (future)
+## Release gates
 
-- Online deep verification service.
-- Video/voice forensics.
-- Expanded languages.
-- Federated learning research (not MVP).
-- Differential privacy research (not MVP).
-- Measured precision/recall/fairness/user-comprehension metrics.
+- No claim of Hindi/Marathi model support before measured validation.
+- No factual verdict without traceable trusted evidence.
+- No deepfake detection claim before an integrated and evaluated media model.
+- No production accuracy claim based only on synthetic data.
+- Keep UNVERIFIED as the default when evidence is insufficient.
 
----
+## Scope note
 
-## Feasibility notes
-
-- Two-person split is clean: Krishna owns UI + integration contract; Parth owns engines.
-- Mock adapter lets Krishna complete the UI without waiting for Parth.
-- No backend required for MVP (offline by default).
-- Scope limited to MVP content categories to keep Phase 2 achievable in 36 hours.
+The existing pre-hackathon proof of concept should be disclosed if event rules restrict pre-existing code as part of a Phase 2 prototype. Use the organisers' instructions to decide what can be reused during the 36-hour build.

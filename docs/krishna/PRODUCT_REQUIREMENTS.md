@@ -1,56 +1,49 @@
-# Product Requirements
+# PRISM Product Requirements
 
-**Project:** PRISM  
-**Owner:** Krishna  
-**Phase:** HackNova 2027 — Phase 1
+**Hackathon:** HackNova'27 2.0 — TrustAI PS 4.3  
+**Platform:** Android proof of concept
 
----
+## Implemented requirements
 
-## 1. Functional requirements
-
-| ID | Requirement | Priority |
+| ID | Requirement | Current status |
 |---|---|---|
-| FR-01 | Floating lens bubble: draggable, tappable, enable/disable, does not cover key app controls. | P0 |
-| FR-02 | Onboarding explaining what PRISM does, why permissions are requested, offline default, data stored, and how to disable the lens. | P0 |
-| FR-03 | Content selection: select text, import image, share to PRISM, choose screenshot, user-initiated screen capture. | P0 |
-| FR-04 | Scanning experience showing analysis stages: content identification, language recognition, text/metadata analysis, scam-signal assessment, optional forensic assessment, optional online verification. | P0 |
-| FR-05 | Trust Card showing: overall risk classification, media authenticity signals, claim-verification status, scam indicators, provenance status, evidence explanation, recommended actions. | P0 |
-| FR-06 | Settings & privacy: offline/online mode, lens enable/disable, capture permission explanation, temporary history, clear history, data deletion, language selection, privacy information. | P0 |
-| FR-07 | Four result states: HIGH RISK, MISLEADING / CONTRADICTED, EVIDENCE SUPPORTS, UNVERIFIED. | P0 |
-| FR-08 | Four assessed dimensions reported separately: media authenticity, claim credibility, scam/manipulation risk, media provenance. | P0 |
-| FR-09 | No single combined fake/real score. | P0 |
-| FR-10 | Mock analysis adapter for UI demonstration until Parth's engine is ready. | P0 |
+| FR-01 | User-enabled draggable floating lens with contextual panel | Implemented |
+| FR-02 | Onboarding and permission explanation | Implemented |
+| FR-03 | User-selected text, Share, image/screenshot picker and camera photo | Implemented |
+| FR-04 | On-device Latin OCR for selected images | Implemented |
+| FR-05 | English text scam/manipulation signal assessment | Implemented |
+| FR-06 | Trust Card with assessed and unassessed dimensions kept separate | Implemented |
+| FR-07 | Local scan history and clear/delete controls | Implemented |
+| FR-08 | Offline-first scanning without content upload in the current flow | Implemented |
+| FR-09 | No single combined fake/real score | Implemented |
 
-### Non-goals for MVP (Phase 2 / future)
+## Not implemented in this build
 
-- Real-time background monitoring of other apps.
-- AccessibilityService reading of other apps.
-- Full video/voice forensics at launch.
-- Federated learning / differential privacy (research only).
-- Measured model metrics (precision/recall/fairness) — left blank pending evaluation.
+- Live screen capture / MediaProjection.
+- AccessibilityService or background screen reading (intentionally excluded).
+- Image/video/audio deepfake detection.
+- Voice cloning or audio forensics.
+- Fact verification against trusted sources.
+- Provenance/content-credentials validation.
+- Hindi or Marathi model/OCR performance.
+- Connected online verification in the Android UI.
 
----
+These remain roadmap items, not demo claims.
 
-## 2. Non-functional requirements
+## Responsible output requirements
 
-| ID | Requirement |
-|---|---|
-| NF-01 | Offline by default: core assessment works without internet. |
-| NF-02 | Online deep verification is opt-in and explicitly disclosed. |
-| NF-03 | Multilingual UI and results: English, Hindi, Marathi. |
-| NF-04 | Accessibility: TalkBack compatible, sufficient contrast, scalable text. |
-| NF-05 | No invented model accuracy or detection metrics shown to the user. |
-| NF-06 | No labeling of individuals as criminals. |
-| NF-07 | No recommendation to transfer money based on model output. |
-| NF-08 | Always provide a human verification route. |
-| NF-09 | Synthetic/openly licensed data only for any demos; no real personal data. |
+1. Scam/manipulation risk must not be conflated with factual claim credibility.
+2. LOW_RISK must not be displayed as verified safe.
+3. MEDIUM_RISK must not be displayed as a contradicted claim.
+4. Media authenticity, claim credibility and provenance must show NOT_ASSESSED / NOT_CHECKED until a real subsystem returns evidence.
+5. Do not display an uncalibrated probability as a truth score.
+6. Always offer independently verifiable next steps; never ask the user to transfer money based on model output.
+7. Avoid labeling a person or sender as a criminal.
 
----
+## Non-functional requirements
 
-## 3. Android constraints (realistic)
-
-- Floating lens requires `SYSTEM_ALERT_WINDOW` (overlay) permission, granted via Settings.
-- Screen capture requires `MediaProjection` with a user-initiated system dialog.
-- Content from other apps is obtained only via explicit user share intent or user-initiated capture — never via AccessibilityService.
-- Share-intent workflow: other apps share text/image to PRISM.
-- Temporary history stored locally only; user can clear/delete it.
+- Offline path should work without a network connection.
+- No silent reading or automatic upload.
+- History and settings remain local.
+- User-visible uncertainty and model limitations.
+- English-only current model scope must be explicit.

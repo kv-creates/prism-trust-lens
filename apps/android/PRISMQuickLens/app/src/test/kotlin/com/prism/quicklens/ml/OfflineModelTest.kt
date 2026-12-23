@@ -147,5 +147,23 @@ class OfflineModelTest {
         assertEquals(OverallState.UNVERIFIED, lowState)
     }
 
+    @Test
+    fun `repeated terms preserve sublinear term frequency`() {
+        val model = OfflineModel(null)
+        val exported = ExportedModel(
+            version = "1.0",
+            model_type = "tfidf_logistic_regression",
+            classes = listOf(0, 1),
+            intercept = 0.0,
+            coefficients = mapOf("urgent" to 1.0, "bank" to 0.5),
+            idf = mapOf("urgent" to 1.0, "bank" to 1.0),
+            vocabulary = mapOf("urgent" to 0, "bank" to 1),
+            thresholds = Thresholds(high_risk = 0.7, medium_risk = 0.4),
+        )
+        val once = model.tfidfVector("urgent bank", exported)
+        val repeated = model.tfidfVector("urgent urgent urgent bank", exported)
+        assertTrue(repeated[0] > once[0])
+    }
+
     private fun sqrt(d: Double) = kotlin.math.sqrt(d)
 }

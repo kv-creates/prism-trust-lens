@@ -1,106 +1,59 @@
 # Android Component Specification
 
-**Project:** PRISM  
-**Owner:** Krishna  
-**Phase:** HackNova 2027 — Phase 1
+**Product:** PRISM QuickLens  
+**Current implementation:** Android proof of concept
 
----
+## Visual system
 
-## Design system
+- Dark graphite/navy surfaces: `#0B1220`, `#111827`, `#14243A`.
+- Controlled cyan/teal accent: `#06B6D4`, `#67E8F9`.
+- Rounded surfaces, clear spacing, restrained borders and gradients.
+- Large, readable headings; smaller explanatory labels; no accuracy percentages.
+- Touch targets designed around Android's standard 48dp guidance.
 
-- **Theme:** Dark graphite/navy (`#0B1220` surface, `#111827` elevated).
-- **Accent:** Controlled cyan/teal (`#06B6D4` primary, `#22D3EE` hover/active).
-- **Typography:** Clean sans-serif, clear hierarchy (headings, body, captions).
-- **Bars:** Realistic Android status bar (top) and navigation bar (bottom) included in mockups.
-- **Density:** Mockups at 1080 x 1920 px.
+## Floating contextual lens
 
----
+- User-enabled, draggable PRISM bubble.
+- Bubble snaps to the nearest screen edge after dragging.
+- Tap opens a compact contextual action panel with a short entrance/exit motion.
+- Actions: paste/type text, choose image/screenshot, open PRISM.
+- Panel placement adapts above or below the bubble to avoid the lower screen edge.
+- Ongoing notification explains that the lens is active.
+- The overlay never reads another app's content by itself.
 
-## Screen 1 — Onboarding
+## Content entry routes
 
-Components:
-- Header: PRISM logo + "Welcome to PRISM".
-- 5 illustrated cards: what PRISM does / why permissions / offline default / data stored / how to disable lens.
-- Primary button: "Get started".
-- Secondary link: "Skip & review permissions later".
-- Status bar + navigation bar.
+1. **Selected text:** Android `PROCESS_TEXT` action from the text-selection toolbar. Availability depends on the source app.
+2. **Share:** `ACTION_SEND` / `ACTION_SEND_MULTIPLE` for user-shared text or image.
+3. **Image/screenshot:** user selects one item through the system content picker.
+4. **Paste/type:** manual text entry in PRISM.
+5. **Camera:** user takes a photo using the external camera activity.
 
----
+Live screen capture is not implemented. There is no AccessibilityService.
 
-## Screen 2 — Floating Lens
+## Screens
 
-Components:
-- Translucent circular bubble (~64dp) with PRISM mark.
-- Subtle glow in active state; dimmed in disabled state.
-- Drag handle / free drag across screen.
-- Tap → opens compact action panel anchored near bubble.
-- Action panel buttons: "Scan content", "Settings", "Disable lens".
-- Edge-aware placement guidance (suggested zones that avoid app controls).
+1. **Onboarding:** product scope, consent, offline behaviour, current model limits and permission explanation.
+2. **Home:** primary inspection action, history, settings and floating lens control.
+3. **Contextual panel:** lightweight overlay with direct actions and clear close affordance.
+4. **Content preview:** image preview or editable text/OCR review.
+5. **Local assessment:** on-device OCR or English scam-signal model; no invented stages.
+6. **Trust Card:** separate scam-risk, media-authenticity, claim-credibility and provenance states.
+7. **History:** locally stored text previews and scan outcomes; delete individual records.
+8. **Privacy settings:** offline-only mode for this build, floating lens toggle and clear history.
 
----
+## Trust Card contract
 
-## Screen 3 — Content Selection
+- Scam-risk level: LOW_RISK / MEDIUM_RISK / HIGH_RISK / UNVERIFIED.
+- Overall state remains UNVERIFIED unless the configured assessment supports a stronger supported state; medium/low scam risk does not imply factual verification.
+- Media authenticity, claim credibility and provenance are explicitly shown as NOT_ASSESSED / NOT_CHECKED unless a real engine returns a status.
+- No single combined fake/real score.
+- Every suggested action is plain-language guidance, not a claim that the content has been fact-checked.
 
-Components:
-- Sheet or full-screen selector with six options:
-  1. Select text
-  2. Import image
-  3. Share to PRISM
-  4. Choose screenshot
-  5. Start screen capture
-- Permission chips explaining overlay and MediaProjection separately.
-- Disclaimer: "Screen capture is user-initiated. PRISM never reads other apps in the background."
+## Accessibility
 
----
-
-## Screen 4 — Scanning Experience
-
-Components:
-- Horizontal/vertical stage list with status dots:
-  1. Content identification
-  2. Language recognition
-  3. Text & metadata analysis
-  4. Scam signal assessment
-  5. Optional forensic assessment
-  6. Optional online verification
-- Active stage highlighted with cyan accent.
-- Cancel button.
-- "No accuracy claims" note: stages reflect process, not model confidence.
-
----
-
-## Screen 5 — Trust Card
-
-Components (see `TRUST_CARD_SPEC.md`):
-- Header: result state chip (HIGH RISK / MISLEADING / EVIDENCE SUPPORTS / UNVERIFIED).
-- Four dimension rows (media authenticity, claim credibility, scam risk, provenance).
-- Evidence summary card.
-- Recommended actions (2–4 buttons).
-- "Why this warning" expander.
-- Status bar + navigation bar.
-
----
-
-## Screen 6 — Settings & Privacy
-
-Components:
-- List sections: Mode (offline/online), Lens (enable/disable), Capture (permission explanation), History (temporary history, clear, delete), Language (EN/HI/MR), Privacy info.
-- Toggles with clear labels.
-- Destructive actions (clear/delete) require confirmation dialog.
-
----
-
-## Shared components
-
-- Primary/secondary buttons.
-- Result-state chip (cyan/amber/red/gray per state).
-- Stage status dot.
-- Permission explanation chip.
-- Translucent overlay scrim for modals/sheets.
-- Empty states and error states.
-
----
-
-## Mock analysis adapter
-
-Until Parth's engine is ready, the UI is driven by a mock adapter that returns deterministic result fixtures. No detection logic is implemented here; the adapter demonstrates layout, states, and transitions only.
+- Label interactive controls with content descriptions.
+- Keep visual status and written status together; colour is not the only signal.
+- Use scalable text and sufficient contrast.
+- Avoid tiny touch targets in the floating panel.
+- The current UI is English-only; translations and language-specific evaluation remain future work.

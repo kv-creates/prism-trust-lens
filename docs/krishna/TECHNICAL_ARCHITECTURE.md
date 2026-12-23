@@ -1,125 +1,74 @@
-# Technical Architecture
+# PRISM Technical Architecture
 
-**Project:** PRISM  
-**Owner:** Krishna (Android/UI) & Parth (AI/ML backend intelligence)  
-**Phase:** HackNova 2027 — Phase 1
-
----
+**Hackathon:** HackNova'27 2.0 — TrustAI PS 4.3
 
 ## Architecture overview
 
-PRISM is an Android-first app with a clean separation between the **Android user-interface layer** (Krishna-owned) and the **intelligence layer** (Parth-owned). The two layers communicate through a shared **analysis result contract** defined by Krishna.
+PRISM is an Android-first, user-controlled trust lens. The current proof of concept contains:
 
-Krishna can build and demonstrate the UI using a **mock analysis adapter** until Parth's engines are ready.
+1. **Input layer:** Android PROCESS_TEXT, ACTION_SEND, photo picker, camera photo and manual text.
+2. **OCR layer:** bundled ML Kit Latin text recognition for user-selected images.
+3. **Offline model:** exported TF-IDF + Logistic Regression English scam/manipulation classifier.
+4. **Result layer:** Trust Card with independent scam-risk, media-authenticity, claim-credibility and provenance fields.
+5. **Local data:** Room scan history and Jetpack Preferences DataStore settings.
+6. **Backend boundary:** FastAPI scaffold plus JSON API contract. The Android UI does not yet call the service; the service returns UNVERIFIED until a provider is connected.
 
-See `diagrams/system-architecture.mmd` for the visual.
+## Responsibility split
 
----
+### Krishna — Android and offline ML
 
-## Module responsibility split
+- Android UI, overlay and lifecycle.
+- User-controlled content entry and permission flow.
+- On-device OCR and offline scam classifier.
+- Model training/export/evaluation scripts.
+- Trust Card and privacy UX.
+- Android unit tests, build and integration.
 
-### Krishna-owned (Android UI & integration)
+### Paarth — backend and responsible-AI evaluation
 
-- Android user interface (all 6 screens).
-- Floating overlay (lens bubble + action panel).
-- Permission flow (overlay, MediaProjection, share intent).
-- Screen / content selection.
-- Share-intent workflow receiver.
-- Scan preview / scanning experience UI.
-- Trust Card.
-- Offline/online settings UI.
-- Local privacy controls (history, clear, delete, language).
-- Integration interface to Parth's engines (API boundary).
-- Mock analysis adapter (stand-in until Parth's engine is ready).
+- FastAPI verification backend.
+- Trusted-source retrieval and claim verification.
+- Evidence provenance and corroboration.
+- Backend security, timeouts, rate limiting and safe URL handling.
+- Fairness and red-team evaluation.
+- Backend tests, model/system card and evaluation reports.
 
-### Parth-owned (document interfaces only — Krishna does NOT implement)
+## Offline model
 
-- Scam detection engine.
-- Media forensics engine.
-- Claim verification engine.
-- Risk scoring.
-- Explainability / reason codes.
-- Fairness evaluation.
-- API implementation (backend side of the boundary).
+- Model type: TF-IDF + Logistic Regression.
+- Features: English unigrams and bigrams, sublinear term frequency, IDF weighting and L2 normalization.
+- Input to classifier: plain text or text extracted from a selected image.
+- Output: LOW_RISK / MEDIUM_RISK / HIGH_RISK or UNVERIFIED scam-signal assessment.
+- Dataset: synthetic examples only.
+- Available held-out test set: 68 synthetic samples.
+- Reported synthetic metrics: precision 0.86, recall 0.8958, F1 0.8776, FPR 0.35.
+- These metrics are not estimates of real-world performance.
 
-See `diagrams/responsibility-split.mmd`.
+## Result semantics
 
----
+The current offline model only assesses scam/manipulation signals. It does not assess factual truth or media authenticity. The Trust Card therefore keeps the dimensions separate:
 
-## Shared analysis result contract
+- Scam risk: model output.
+- Media authenticity: NOT_ASSESSED.
+- Claim credibility: NOT_CHECKED.
+- Provenance: NOT_CHECKED.
 
-Krishna defines this contract; Parth's engines populate it. No detection logic is implemented by Krishna.
+A LOW_RISK output does not imply safety. A MEDIUM_RISK output does not imply the claim is false.
 
-```
-AnalysisResult {
-  contentId: string
-  contentType: "text" | "image" | "video" | "audio" | "screenshot" | "url" | "qr"
-  language: "en" | "hi" | "mr" | "unknown"
-  
-  // Dimension A: Media Authenticity
-  mediaAuthenticity: {
-    manipulated: boolean | null
-    indicators: string[]        // e.g. ["synthetic-voice", "face-swap"]
-    confidence: string          // qualitative: low | medium | high | unknown
-  }
-  
-  // Dimension B: Claim Credibility
-  claimCredibility: {
-    status: "supported" | "contradicted" | "misleading" | "unverifiable"
-    evidence: string[]
-    sources: string[]
-  }
-  
-  // Dimension C: Scam / Manipulation Risk
-  scamRisk: {
-    level: "none" | "low" | "medium" | "high"
-    tactics: string[]           // e.g. ["urgency", "impersonation", "financial-pressure"]
-  }
-  
-  // Dimension D: Media Provenance
-  provenance: {
-    credentialsPresent: boolean
-    provenanceUrl: string | null
-    note: string                // "missing ≠ fake"
-  }
-  
-  // Overall
-  overallState: "HIGH_RISK" | "MISLEADING_CONTRADICTED" | "EVIDENCE_SUPPORTS" | "UNVERIFIED"
-  reasonCodes: string[]         // explainability reason codes
-  evidenceSummary: string       // plain-language summary
-  recommendedActions: string[]  // 2–4 actions
-  unverifiedItems: string[]     // what could not be verified
-}
-```
+## API boundary
 
-### Contract rules
+The shared contract is documented in `docs/API_CONTRACT.md`.
 
-- No single combined fake/real score.
-- Confidence is qualitative (low/medium/high/unknown), never a fabricated percentage.
-- `reasonCodes` map to plain-language explanations shown on the Trust Card.
-- `unverifiable` is a valid and respected status.
+- `GET /health`: confirms service availability and provider configuration.
+- `POST /api/v1/verify`: accepts user-approved extracted text and returns structured assessment fields.
+- Current scaffold response: `UNVERIFIED`, empty evidence, provider_status `not_configured`.
+- No source search, claim verdict or Android online integration is active yet.
 
----
+## Privacy and platform boundaries
 
-## Mock analysis adapter (Krishna-owned, UI-only)
-
-- Returns deterministic fixtures matching the contract above.
-- Used to demonstrate screens, states, transitions, and Trust Card layout.
-- Clearly labelled as mock — not real detection.
-- Replaced by Parth's real engines when available.
-
----
-
-## Integration interface (API boundary)
-
-See `API_INTEGRATION_REQUIREMENTS.md` for the full boundary contract.
-
----
-
-## Diagrams
-
-- `diagrams/system-architecture.mmd` — overall system.
-- `diagrams/user-journey.mmd` — end-to-end user flow.
-- `diagrams/android-permission-flow.mmd` — permission grant flow.
-- `diagrams/offline-online-flow.mmd` — offline vs online data flow.
-- `diagrams/responsibility-split.mmd` — Krishna vs Parth ownership.
+- No AccessibilityService.
+- No background screen/clipboard reading.
+- Overlay uses Android's user-granted `SYSTEM_ALERT_WINDOW`.
+- The visible floating overlay is run as a `specialUse` foreground service.
+- Selected text and shared media are user-initiated.
+- Live MediaProjection screen capture is not implemented.

@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="surface">#0B1220</color>
-    <color name="surfaceContainer">#111827</color>
-    <color name="surfaceContainerHigh">#1E293B</color>
-    <color name="background">#0B1220</color>
-    <color name="onSurface">#FFFFFF</color>
-    <color name="onSurfaceVariant">#94A3B8</color>
-    <color name="outline">#334155</color>
-    <color name="primary">#06B6D4</color>
-    <color name="primaryContainer">#0E7490</color>
-    <color name="onPrimary">#000000</color>
-    <color name="secondary">#22D3EE</color>
-    <color name="onSecondary">#000000</color>
-    <color name="tertiary">#64748B</color>
-    <color name="error">#EF4444</color>
-    <color name="errorContainer">#7F1D1D</color>
-    <color name="success">#10B981</color>
-    <color name="onSuccess">#000000</color>
-    <color name="warning">#F59E0B</color>
-    <color name="onWarning">#000000</color>
-    <color name="scrim">#80000000</color>
+    <color name="surface">#F6F6F3</color>
+    <color name="surfaceContainer">#FFFFFF</color>
+    <color name="surfaceContainerHigh">#EEEFF4</color>
+    <color name="background">#F6F6F3</color>
+    <color name="onSurface">#171927</color>
+    <color name="onSurfaceVariant">#687083</color>
+    <color name="outline">#DDE0E8</color>
+    <color name="primary">#5B55E7</color>
+    <color name="primaryContainer">#E9E8FF</color>
+    <color name="onPrimary">#FFFFFF</color>
+    <color name="secondary">#16A99A</color>
+    <color name="onSecondary">#FFFFFF</color>
+    <color name="tertiary">#687083</color>
+    <color name="error">#C83E55</color>
+    <color name="errorContainer">#FBE8EC</color>
+    <color name="success">#16866F</color>
+    <color name="onSuccess">#FFFFFF</color>
+    <color name="warning">#A86A12</color>
+    <color name="onWarning">#FFFFFF</color>
+    <color name="scrim">#660D1020</color>
     <color name="lensBg">#111827</color>
-    <color name="lensBorder">#06B6D4</color>
+    <color name="lensBorder">#8B86FF</color>
 </resources>
