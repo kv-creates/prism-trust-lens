@@ -1,0 +1,40 @@
+{
+  "fixture_notice": "Illustrative synthetic fixture only; not a live provider result. Do not treat as verified content or a frozen API contract.",
+  "request": {
+    "schema_version": "1.0",
+    "scan_id": "illustrative-scan-unavailable",
+    "text": "Example synthetic message: your parcel is held. Pay a release fee now using this link.",
+    "language": "en",
+    "mode": "online",
+    "client_risk": {
+      "label": "high",
+      "signals": ["URGENT_PAYMENT"]
+    }
+  },
+  "response": {
+    "schema_version": "1.0",
+    "scan_id": "illustrative-scan-unavailable",
+    "risk": {
+      "label": "high",
+      "score_internal": null,
+      "signals": [
+        {"code": "URGENT_PAYMENT", "explanation": "Reported by the on-device risk assessment"}
+      ]
+    },
+    "claim_check": {
+      "status": "unavailable",
+      "matches": [],
+      "explanation": "Online fact-check lookup is currently unavailable."
+    },
+    "media_authenticity": {
+      "status": "not_assessed",
+      "signals": []
+    },
+    "recommended_actions": ["Verify urgent requests through a trusted independent channel."],
+    "limitations": [
+      "Text cues only; media authenticity was not assessed.",
+      "A missing fact-check match does not establish that a claim is true.",
+      "Online evidence could not be checked; the local assessment remains available."
+    ]
+  }
+}

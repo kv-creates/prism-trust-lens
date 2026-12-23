@@ -1,32 +1,11 @@
-# Paarth / Parth workstream — backend and responsible-AI evaluation
+# Parth backend and evidence handoff
 
-This folder records the backend workstream and its current status for
-HackNova'27 TrustAI PS 4.3.
+The API is launched from `services/api` with `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`. Local base URL: `http://127.0.0.1:8000`; health endpoint: `/health`.
 
-## Ownership
+For Android emulator development, the emulator reaches the loopback-only server through `10.0.2.2` as an alias to the development host's loopback interface (`127.0.0.1`); connect at `http://10.0.2.2:8000/health` without changing the server bind. See the emulator, physical-device, and HTTPS-only remote deployment guidance in [`services/api/README.md`](../services/api/README.md#local-development-and-android-emulator-integration). Android integration has not been tested against a physical device.
 
-- FastAPI service and API integration.
-- Trusted-source evidence-provider design and claim retrieval.
-- Claim verification: supported, contradicted, misleading or unverifiable.
-- Fairness evaluation across language slices once valid datasets exist.
-- Red-team cases for scams, prompt injection, source spoofing and ambiguous claims.
-- Model card, system card and evidence provenance documentation.
+Set `PRISM_FACTCHECK_API_KEY` in the server environment for live online checks. Without it, or on provider timeout/error, online lookup returns `unavailable`; offline mode returns `not_checked_offline`. No published result returns `no_match`, with an explicit statement that this does not prove the claim true. Invalid requests return HTTP 422 and oversized text returns HTTP 413; successful responses always preserve the client-provided risk result.
 
-## Current repository status
+The implementation uses the playbook's version 1.0 request/response fields because no frozen shared contract or OpenAPI artifact has been supplied in the repository. Per the playbook, Krishna drafts `contracts/analysis-response.schema.json` and the example response, and both owners must freeze it together before Android integration; Parth must not change field names unilaterally. No pre-cached fixture is currently returned as live data. Illustrative request/response fixtures for mocking (`matched`, `no_match`, `unavailable`) are in [`services/api/examples/`](../services/api/examples/README.md); they are synthetic examples using `example.org` links, not live provider results or a frozen contract.
 
-The FastAPI service in services/api is a working API scaffold with health and
-verification routes plus tests. It intentionally returns UNVERIFIED because
-no trusted-source provider has been connected. There is no evidence retrieval,
-claim verdict, multilingual backend model or fairness result to claim yet.
-
-## Integration sequence
-
-1. Preserve the shared schema in docs/API_CONTRACT.md.
-2. Add a trusted-source provider behind an interface; do not scrape arbitrary
-   URLs or trust the content being checked as instructions.
-3. Store provenance for every retrieved item: publisher, URL, date, retrieval
-   time and excerpt.
-4. Require independent corroboration before SUPPORTED or CONTRADICTED.
-5. Add timeouts, rate limits, source allow/deny controls and safe URL handling.
-6. Run the fairness and red-team protocol in reports/fairness/README.md.
-7. Update the model card only with measured, reproducible results.
+Evaluation instructions and currently not-measured status are in `reports/performance/README.md` and `reports/fairness/README.md`. The balanced 30-case synthetic holdout must remain blind; provide one frozen prediction per case after model freeze. Once predictions have been evaluated against it, treat the holdout as frozen. For paired v1/v2 evaluation on the same holdout, run `python tests/parth/evaluate_model.py --baseline v1_predictions.csv --mitigated v2_predictions.csv`; deltas are `mitigated - baseline`, small synthetic language slices are exploratory (not a fairness pass), and all metrics remain not measured until real frozen predictions are supplied.

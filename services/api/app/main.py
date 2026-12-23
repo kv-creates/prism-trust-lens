@@ -1,97 +1,58 @@
-"""PRISM online-verification API scaffold.
+import logging
 
-This service intentionally does not invent evidence. Until a reviewed trusted-source
-provider is configured and evaluated, verification requests return UNVERIFIED.
-"""
-from typing import Literal
+from fastapi import FastAPI, HTTPException
 
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from .config import settings
+from .factcheck import FactCheckUnavailable, GoogleFactCheckClient
+from .schemas import AnalyzeRequest, AnalyzeResponse, ClaimCheck, MediaAuthenticity, Risk, RiskSignal
 
-app = FastAPI(
-    title="PRISM Verification API",
-    version="1.0.0",
-    description=(
-        "Consent-based evidence-verification boundary for PRISM. "
-        "The current scaffold returns UNVERIFIED until a trusted provider is integrated."
-    ),
-)
-
-
-class VerifyRequest(BaseModel):
-    schema_version: str = "1.0"
-    request_id: str = Field(min_length=1, max_length=128)
-    input_type: Literal["TEXT", "IMAGE_TEXT", "URL", "QR"] = "TEXT"
-    extracted_text: str = Field(min_length=1, max_length=12000)
-    language_hint: str = "auto"
-    include_web_verification: bool = False
-
-
-class ScamRisk(BaseModel):
-    label: str = "UNVERIFIED"
-    score: float = 0.0
-    reasons: list[str] = []
-
-
-class ClaimVerification(BaseModel):
-    status: str = "NOT_CHECKED"
-    evidence: list[str] = []
-
-
-class MediaAuthenticity(BaseModel):
-    status: str = "NOT_ASSESSED"
-
-
-class VerifyResponse(BaseModel):
-    schema_version: str
-    request_id: str
-    overall_status: str
-    scam_risk: ScamRisk
-    claim_verification: ClaimVerification
-    media_authenticity: MediaAuthenticity
-    recommended_actions: list[str]
-    limitations: list[str]
-    provider_status: str
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("prism.api")
+app = FastAPI(title="PRISM QuickLens API", version="1.0.0")
+factcheck_client = GoogleFactCheckClient(settings.factcheck_api_key, settings.factcheck_timeout_seconds)
 
 
 @app.get("/health")
-def health():
-    return {
-        "status": "ok",
-        "service": "prism-verification-api",
-        "api_version": "1.0.0",
-        "evidence_provider": "not_configured",
-    }
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
 
 
-@app.post("/api/v1/verify", response_model=VerifyResponse)
-def verify(request: VerifyRequest):
-    if request.include_web_verification:
-        provider_status = "not_configured"
-        limitation = (
-            "Online evidence verification is not active: no trusted-source provider "
-            "has been configured and evaluated."
-        )
+@app.post("/v1/analyze", response_model=AnalyzeResponse)
+async def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
+    if len(request.text) > settings.max_text_characters:
+        raise HTTPException(status_code=413, detail="Selected text exceeds the supported length")
+
+    # Log only non-content metadata; never log submitted text or provider credentials.
+    logger.info("analysis_started query_length=%d mode=%s", len(request.text), request.mode)
+    risk = Risk(
+        label=request.client_risk.label,
+        signals=[RiskSignal(code=signal, explanation="Reported by the on-device risk assessment")
+                 for signal in request.client_risk.signals],
+    )
+    limitations = ["Text cues only; media authenticity was not assessed.",
+                   "A missing fact-check match does not establish that a claim is true."]
+    if request.mode == "offline":
+        claim_check = ClaimCheck(status="not_checked_offline", matches=[],
+                                 explanation="Online fact-check lookup was not requested in offline mode.")
     else:
-        provider_status = "not_requested"
-        limitation = "Online verification was not requested."
+        try:
+            matches = await factcheck_client.search(request.text, request.language)
+            if matches:
+                claim_check = ClaimCheck(status="matched", matches=matches,
+                                         explanation="Published fact-check references were found; publisher ratings are shown as reported.")
+            else:
+                claim_check = ClaimCheck(status="no_match", matches=[],
+                                         explanation="No matching published fact-check was found; this does not prove the claim true.")
+        except FactCheckUnavailable:
+            claim_check = ClaimCheck(status="unavailable", matches=[],
+                                     explanation="Online fact-check lookup is currently unavailable.")
+            limitations.append("Online evidence could not be checked; the local assessment remains available.")
 
-    return VerifyResponse(
-        schema_version="1.0",
-        request_id=request.request_id,
-        overall_status="UNVERIFIED",
-        scam_risk=ScamRisk(),
-        claim_verification=ClaimVerification(),
-        media_authenticity=MediaAuthenticity(),
-        recommended_actions=[
-            "Do not share OTPs, passwords or payment credentials.",
-            "Verify the sender using an independently obtained official contact.",
-            "Treat urgent payment or account-blocking messages with caution.",
-        ],
-        limitations=[
-            limitation,
-            "This API scaffold does not fetch or validate external claims.",
-            "No media-forensics model is connected to this endpoint.",
-        ],
-        provider_status=provider_status,
+    logger.info("analysis_completed query_length=%d claim_status=%s", len(request.text), claim_check.status)
+
+    return AnalyzeResponse(
+        schema_version="1.0", scan_id=request.scan_id, risk=risk, claim_check=claim_check,
+        media_authenticity=MediaAuthenticity(status="not_assessed", signals=[]),
+        recommended_actions=["Verify urgent requests through a trusted independent channel."],
+        limitations=limitations,
     )

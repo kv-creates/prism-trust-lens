@@ -1,58 +1,51 @@
-# PRISM API contract v1
+# PRISM Android ↔ Backend integration contract
 
-This is the shared boundary between the Android client (Krishna) and online
-verification service (Paarth/Parth). The backend must return uncertainty instead
-of manufacturing evidence.
+**Status:** Paarth's backend schema is implemented; Android adapter integration is pending.  
+**Source of truth:** `services/api/app/schemas.py` and `services/api/app/main.py` on `main`.
+
+This records the backend contract as it exists. The earlier `/api/v1/verify` proposal is not the implemented endpoint.
+
+## Endpoint
+
+- `GET /health`
+- `POST /v1/analyze`
+- Content type: `application/json`
 
 ## Request
 
-POST /api/v1/verify, JSON:
+```json
+{
+  "schema_version": "1.0",
+  "scan_id": "demo-1",
+  "text": "User-selected text to inspect",
+  "language": "en",
+  "mode": "online",
+  "client_risk": {
+    "label": "high",
+    "signals": ["URGENT_PAYMENT"]
+  }
+}
+```
 
-    {
-      "schema_version": "1.0",
-      "request_id": "client-generated-id",
-      "input_type": "TEXT",
-      "extracted_text": "user-selected content",
-      "language_hint": "en",
-      "include_web_verification": true
-    }
-
-- input_type: TEXT, IMAGE_TEXT, URL, or QR.
-- extracted_text: text the user explicitly selected, shared or extracted by local OCR.
-- include_web_verification: explicit opt-in; false by default.
-- Maximum extracted text length: 12,000 characters.
+- `scan_id`: non-empty, maximum 128 characters.
+- `text`: non-empty selected text; default configured maximum is 5000 characters.
+- `language`: 2–16 character language hint.
+- `mode`: `online` or `offline`.
+- `client_risk.label`: `low`, `medium`, `high`, or `unknown`.
+- `client_risk.signals`: local model signal codes.
 
 ## Response
 
-    {
-      "schema_version": "1.0",
-      "request_id": "client-generated-id",
-      "overall_status": "UNVERIFIED",
-      "scam_risk": {"label": "UNVERIFIED", "score": 0.0, "reasons": []},
-      "claim_verification": {"status": "NOT_CHECKED", "evidence": []},
-      "media_authenticity": {"status": "NOT_ASSESSED"},
-      "recommended_actions": [
-        "Verify the sender using an independently obtained official contact."
-      ],
-      "limitations": [
-        "No trusted-source provider has been configured and evaluated."
-      ],
-      "provider_status": "not_configured"
-    }
+The response contains `schema_version`, `scan_id`, `risk`, `claim_check`, `media_authenticity`, `recommended_actions` and `limitations`. Risk labels and signals are preserved from the client assessment. Claim-check statuses include `matched`, `no_match`, `not_checked_offline` and `unavailable`. Fact-check publisher ratings are returned verbatim; they are not converted into a PRISM truth label.
 
-Allowed overall_status values when real evidence engines are integrated:
-HIGH_RISK, MISLEADING_CONTRADICTED, EVIDENCE_SUPPORTS, UNVERIFIED.
+## Privacy and failure handling
 
-Claim verification values: SUPPORTED, CONTRADICTED, MISLEADING, UNVERIFIABLE,
-NOT_CHECKED. Media authenticity values: AUTHENTIC, MANIPULATED, SUSPICIOUS,
-NOT_ASSESSED.
+- Offline mode does not contact the fact-check provider.
+- Submitted text and API credentials are not logged.
+- External lookup uses bounded, redacted query text.
+- Missing key, quota, timeout, malformed response or provider failure returns an unavailable claim-check state while preserving local risk.
+- No matching published review is not proof of truth.
 
-## Safety rules
+## Integration gap
 
-1. Never map a missing provider, timeout or empty result to SUPPORTED.
-2. Every evidence item must include publisher, URL, publication/updated date,
-   retrieval timestamp and a short supporting excerpt before it can affect a verdict.
-3. Distinguish claim credibility from scam/manipulation risk.
-4. No automatic upload of raw screenshots, audio or video.
-5. The client must fall back to its offline result if the API is unavailable.
-6. Language-specific claims require separately measured evaluation.
+Android `PrismApi.kt` currently contains a legacy `/api/v1/verify` DTO and is not connected to this backend schema. Before enabling online verification, update Android request/response models to match this contract and add contract tests against the FastAPI test client. Do not claim Android online verification is integrated until those tests pass.
