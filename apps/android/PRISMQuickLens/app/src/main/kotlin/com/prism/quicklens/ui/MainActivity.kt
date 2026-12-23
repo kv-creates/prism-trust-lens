@@ -70,6 +70,7 @@ class MainActivity : AppCompatActivity() {
     private var currentImageFile: File? = null
     private var ocrRequestToken: Int = 0
     private var activeOcrClose: (() -> Unit)? = null
+    private var overlayPermissionRequested = false
 
     // Legacy fallback for all Android versions
     private val pickImageLegacyLauncher = registerForActivityResult(
@@ -108,10 +109,25 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (!::container.isInitialized) return
         coroutineScope.launch {
-            val lensEnabled = AppModule.settings().loadSettings().floatingLensEnabled
-            if (lensEnabled && Settings.canDrawOverlays(this@MainActivity)) {
+            val settings = AppModule.settings()
+            val lensEnabled = settings.loadSettings().floatingLensEnabled
+            val hasOverlayPermission = Settings.canDrawOverlays(this@MainActivity)
+
+            if (lensEnabled && hasOverlayPermission) {
                 startFloatingLensService()
+            } else if (lensEnabled && (overlayPermissionRequested || !hasOverlayPermission)) {
+                // Do not leave the switch looking enabled after permission is denied or revoked.
+                settings.setFloatingLensEnabled(false)
+                container.findViewById<Switch>(R.id.switchFloatingLens)?.isChecked = false
+                if (overlayPermissionRequested) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Overlay permission was not granted. The floating lens remains off.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
+            overlayPermissionRequested = false
         }
     }
 
@@ -139,6 +155,7 @@ class MainActivity : AppCompatActivity() {
         val type = intent.type
 
         if (action == Intent.ACTION_PROCESS_TEXT) {
+            currentImageUri = null
             val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
             showOcrPreview(selected)
             return
@@ -148,6 +165,7 @@ class MainActivity : AppCompatActivity() {
             if ("text/plain" == type) {
                 intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.let { text ->
                     if (text.isNotBlank()) {
+                        currentImageUri = null
                         showOcrPreview(text)
                         return
                     }
@@ -337,6 +355,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showHome() {
+        currentImageUri = null
         val view = LayoutInflater.from(this).inflate(R.layout.screen_home, container, false)
         container.removeAllViews()
         container.addView(view)
@@ -376,6 +395,7 @@ class MainActivity : AppCompatActivity() {
         val btnCapture = view.findViewById<Button>(R.id.btnStartCapture)
 
         btnSelectText.setOnClickListener {
+            currentImageUri = null
             showOcrPreview("")
         }
         btnImportImage.setOnClickListener {
@@ -436,7 +456,7 @@ class MainActivity : AppCompatActivity() {
                     contentType = if (currentImageUri != null) ContentType.IMAGE else ContentType.TEXT,
                     language = "en",
                     scamRisk = com.prism.quicklens.model.ScamRiskAssessment(
-                        level = RiskLevel.LOW_RISK,
+                        level = RiskLevel.UNVERIFIED,
                         score = 0.0,
                         reasons = emptyList(),
                     ),
@@ -452,7 +472,7 @@ class MainActivity : AppCompatActivity() {
                     ),
                     overallState = OverallState.UNVERIFIED,
                     reasonCodes = listOf("No readable text detected"),
-                    evidenceSummary = "No readable text was found in the provided content.",
+                    evidenceSummary = "No readable text was found. PRISM could not assess scam signals in this image.",
                     recommendedActions = listOf(
                         "Try a clearer image with legible text",
                         "Manually enter the text if you suspect fraud",
@@ -474,8 +494,9 @@ class MainActivity : AppCompatActivity() {
         coroutineScope.launch {
             try {
                 // The model is small, but inference still belongs off the UI thread.
+                val contentType = if (currentImageUri != null) ContentType.IMAGE else ContentType.TEXT
                 val result = withContext(Dispatchers.Default) {
-                    AppModule.engine().analyzeText(text)
+                    AppModule.engine().analyzeText(text).copy(contentType = contentType)
                 }
                 currentScanResult = result
                 saveScanToHistory(result, text)
@@ -677,7 +698,7 @@ class MainActivity : AppCompatActivity() {
         val emptyLabel = root.findViewById<TextView>(R.id.tvHistoryEmpty)
         if (scans.isEmpty()) return
 
-        emptyIcon?.visibility = View.GONE
+        (emptyIcon?.parent as? View)?.visibility = View.GONE
         emptyLabel?.visibility = View.GONE
 
         for (scan in scans) {
@@ -785,8 +806,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestOverlayPermission() {
-        val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:${packageName}"))
+        overlayPermissionRequested = true
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${packageName}")
+        )
         startActivity(intent)
     }
 
