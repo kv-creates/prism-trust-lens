@@ -86,7 +86,7 @@ def python_tokenize(text: str):
     words = [w for w in re.split(r"\W+", lower) if w and len(w) >= 2 and w not in STOP_WORDS]
     unigrams = list(words)
     bigrams = [f"{a} {b}" for a, b in zip(words, words[1:])]
-    return list(dict.fromkeys(unigrams + bigrams))
+    return unigrams + bigrams
 
 
 def python_tfidf_vector(text: str, model):

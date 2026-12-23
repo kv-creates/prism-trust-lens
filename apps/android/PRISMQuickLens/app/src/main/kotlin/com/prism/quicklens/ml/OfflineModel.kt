@@ -87,7 +87,7 @@ class OfflineModel(private val assetManager: AssetManager?) {
         }
         val unigrams = words.toMutableList()
         val bigrams = words.zipWithNext { a, b -> "$a $b" }.toMutableList()
-        return (unigrams + bigrams).distinct()
+        return unigrams + bigrams
     }
 
     internal fun tfidfVector(
