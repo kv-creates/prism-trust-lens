@@ -1,11 +1,20 @@
 """
 prepare_data.py
-================
-Creates a synthetic training dataset for the PRISM QuickLens offline
-scam-detection model (TF-IDF + Logistic Regression).
+===============
+Creates a single synthetic dataset for the PRISM QuickLens offline
+scam-detection model (TF-IDF + Logistic Regression), then splits it
+once into train/test to prevent duplicate leakage across splits.
 
 All data is SYNTHETIC — generated for hackathon prototype purposes only.
 No real personal data, no real messages, no real phone numbers.
+
+Dataset limitations:
+- All examples are synthetically generated from templates.
+- Real-world scam messages may use different phrasing, languages, or
+  obfuscation techniques not captured here.
+- Hindi and Marathi are NOT supported by this model (tokenisation is
+  English-only). Language support claims must be validated separately.
+- Class balance is synthetic and may not reflect real-world prevalence.
 
 Sources:
 - Synthetic examples authored by the PRISM team (CC0 / team-owned)
@@ -17,6 +26,7 @@ License: All synthetic data in this file is released under CC0 1.0 Universal.
 
 import os
 import random
+import sys
 import json
 
 random.seed(42)
@@ -51,6 +61,17 @@ BENIGN_TEMPLATES = [
     "Netflix subscription renewal on {date}.",
     "Please find attached the report you requested.",
     "Your gym membership expires in 30 days.",
+    "Your Spotify playlist has been updated with new songs.",
+    "The library book you reserved is available for pickup.",
+    "Your dental appointment is confirmed for next Tuesday.",
+    "Weekly team sync notes are available in the shared drive.",
+    "Your mobile data plan renews on the 15th of this month.",
+    "Thank you for completing the customer satisfaction survey.",
+    "Your train ticket from Mumbai to Delhi is confirmed.",
+    "The weather app has a new update available for download.",
+    "Your electricity meter reading has been recorded successfully.",
+    "Welcome to the community gardening club newsletter.",
+    "Your online course module 3 is now available to watch.",
 ]
 
 SCAM_TEMPLATES = [
@@ -74,6 +95,11 @@ SCAM_TEMPLATES = [
     "Your parcel is held at customs. Pay duty of {amount} at {url}.",
     "Earn {amount} per day working from home. Join now at {url}.",
     "Your electricity will be disconnected tonight. Pay {amount} now.",
+    "Your Netflix account is suspended. Update payment at {url}.",
+    "Your PayPal transaction of {amount} is under review. Click {url}.",
+    "WhatsApp Gold upgrade available. Download now at {url}.",
+    "Your EPF balance withdrawal is pending. Submit form at {url}.",
+    "IRS notice: You owe back taxes. Pay immediately at {url}.",
 ]
 
 # Placeholder values for template substitution
@@ -86,12 +112,11 @@ OTPS = ["123456", "789012", "345678", "901234"]
 UPIS = ["rahul@upi", "priya@paytm", "amit@phonepe"]
 FEES = ["₹100", "₹500", "₹1,000"]
 SCHEMES = ["mutual funds", "crypto", "gold", "real estate"]
-RETURNS = ["20", "50", "100"]
+PCTS = ["20", "50", "100"]
 ORDER_IDS = ["ORD-12345", "AMZ-67890", "FLIP-24680"]
 
 
 def render(template, rng):
-    returns_pct = rng.choice(RETURNS)
     return template.format(
         name=rng.choice(NAMES),
         amount=rng.choice(AMOUNTS),
@@ -102,22 +127,28 @@ def render(template, rng):
         upi=rng.choice(UPIS),
         fee=rng.choice(FEES),
         scheme=rng.choice(SCHEMES),
-        pct=returns_pct,
+        pct=rng.choice(PCTS),
         order_id=rng.choice(ORDER_IDS),
     )
 
 
-def generate_dataset(n_per_class=500):
-    rng = random.Random(12345)
+def generate_all_rows(rng):
+    """Generate all rows from both benign and scam templates."""
     rows = []
-
-    for _ in range(n_per_class):
-        rows.append({"text": render(rng.choice(BENIGN_TEMPLATES), rng), "label": 0})
-
-    for _ in range(n_per_class):
-        rows.append({"text": render(rng.choice(SCAM_TEMPLATES), rng), "label": 1})
-
-    rng.shuffle(rows)
+    seen_texts = set()
+    # Track which template was used for each row (for group separation)
+    for i in range(len(BENIGN_TEMPLATES)):
+        for _ in range(10):  # 10 variations per template
+            text = render(BENIGN_TEMPLATES[i], rng)
+            if text not in seen_texts:
+                seen_texts.add(text)
+                rows.append({"text": text, "label": 0, "template_id": f"benign_{i}"})
+    for i in range(len(SCAM_TEMPLATES)):
+        for _ in range(10):  # 10 variations per template
+            text = render(SCAM_TEMPLATES[i], rng)
+            if text not in seen_texts:
+                seen_texts.add(text)
+                rows.append({"text": text, "label": 1, "template_id": f"scam_{i}"})
     return rows
 
 
@@ -128,9 +159,45 @@ def write_jsonl(rows, path):
 
 
 if __name__ == "__main__":
-    train = generate_dataset(700)
-    test = generate_dataset(300)
-    write_jsonl(train, os.path.join(DATA_DIR, "train.jsonl"))
-    write_jsonl(test, os.path.join(DATA_DIR, "test.jsonl"))
-    print(f"Wrote {len(train)} train rows to {os.path.join(DATA_DIR, 'train.jsonl')}")
-    print(f"Wrote {len(test)} test rows to {os.path.join(DATA_DIR, 'test.jsonl')}")
+    rng = random.Random(12345)
+    all_rows = generate_all_rows(rng)
+    rng.shuffle(all_rows)
+
+    # Template-group split: all variations of the same template go to
+    # either train or test, preventing leakage through shared phrasing.
+    benign_templates = sorted({r["template_id"] for r in all_rows if r["label"] == 0})
+    scam_templates = sorted({r["template_id"] for r in all_rows if r["label"] == 1})
+
+    rng.shuffle(benign_templates)
+    rng.shuffle(scam_templates)
+
+    benign_split = int(len(benign_templates) * 0.7)
+    scam_split = int(len(scam_templates) * 0.7)
+
+    train_template_ids = set(benign_templates[:benign_split] + scam_templates[:scam_split])
+    test_template_ids = set(benign_templates[benign_split:] + scam_templates[scam_split:])
+
+    train_rows = [r for r in all_rows if r["template_id"] in train_template_ids]
+    test_rows = [r for r in all_rows if r["template_id"] in test_template_ids]
+
+    # Remove template_id before writing (internal only)
+    for row in train_rows:
+        row.pop("template_id", None)
+    for row in test_rows:
+        row.pop("template_id", None)
+
+    # Verify no exact duplicate text between train and test
+    train_texts = {r["text"] for r in train_rows}
+    test_texts = {r["text"] for r in test_rows}
+    overlap = train_texts & test_texts
+    if overlap:
+        print(f"WARNING: {len(overlap)} exact duplicate texts found between train and test!", file=sys.stderr)
+
+    write_jsonl(train_rows, os.path.join(DATA_DIR, "train.jsonl"))
+    write_jsonl(test_rows, os.path.join(DATA_DIR, "test.jsonl"))
+    print(f"Wrote {len(train_rows)} train rows to {os.path.join(DATA_DIR, 'train.jsonl')}")
+    print(f"Wrote {len(test_rows)} test rows to {os.path.join(DATA_DIR, 'test.jsonl')}")
+    print(f"Benign train: {sum(1 for r in train_rows if r['label'] == 0)}")
+    print(f"Scam train:   {sum(1 for r in train_rows if r['label'] == 1)}")
+    print(f"Benign test:  {sum(1 for r in test_rows if r['label'] == 0)}")
+    print(f"Scam test:    {sum(1 for r in test_rows if r['label'] == 1)}")

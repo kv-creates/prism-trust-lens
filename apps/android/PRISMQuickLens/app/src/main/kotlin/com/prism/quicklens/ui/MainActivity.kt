@@ -1,32 +1,51 @@
 package com.prism.quicklens.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.prism.quicklens.R
+import com.prism.quicklens.database.AppDatabase
 import com.prism.quicklens.di.AppModule
 import com.prism.quicklens.ml.ScanEngine
+import com.prism.quicklens.model.ContentType
 import com.prism.quicklens.model.OverallState
-import com.prism.quicklens.model.ScanResult
 import com.prism.quicklens.model.RiskLevel
+import com.prism.quicklens.model.ScanHistoryEntity
+import com.prism.quicklens.model.ScanResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -34,6 +53,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var container: ViewGroup
 
     private var currentScanResult: ScanResult? = null
+    private var currentImageUri: Uri? = null
+    private var currentImageFile: File? = null
+
+    // Legacy fallback for all Android versions
+    private val pickImageLegacyLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        onImageSelected(uri)
+    }
+
+    // Camera capture launcher
+    private val captureImageLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success && currentImageFile != null) {
+            onImageSelected(Uri.fromFile(currentImageFile!!))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,19 +78,139 @@ class MainActivity : AppCompatActivity() {
 
         container = findViewById(R.id.container)
 
-        // Request overlay permission if not granted
-        if (!Settings.canDrawOverlays(this)) {
-            requestOverlayPermission()
-        }
+        // Handle share intent if app was launched via share
+        handleShareIntent(intent)
 
-        // Show onboarding first
-        showOnboarding()
+        // Show onboarding first (only if not coming from share with content)
+        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) {
+            showOnboarding()
+        }
     }
 
-    private fun requestOverlayPermission() {
-        val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:${packageName}"))
-        startActivity(intent)
+    private fun handleShareIntent(intent: Intent) {
+        val action = intent.action
+        val type = intent.type
+
+        if (action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE) {
+            if ("text/plain" == type) {
+                intent.getStringExtra(Intent.EXTRA_TEXT)?.let { text ->
+                    if (text.isNotBlank()) {
+                        showOcrPreview(text)
+                        return
+                    }
+                }
+            }
+            if (type?.startsWith("image/") == true) {
+                intent.data?.let { uri ->
+                    currentImageUri = uri
+                    showImagePreviewWithUri(uri)
+                    return
+                }
+            }
+        }
+    }
+
+    private fun onImageSelected(uri: Uri?) {
+        if (uri == null) {
+            // User cancelled picker
+            showContentSelection()
+            return
+        }
+        currentImageUri = uri
+        showImagePreviewWithUri(uri)
+    }
+
+    private fun showImagePreviewWithUri(uri: Uri) {
+        val view = LayoutInflater.from(this).inflate(R.layout.screen_image_preview, container, false)
+        container.removeAllViews()
+        container.addView(view)
+
+        val ivImage = view.findViewById<ImageView>(R.id.ivSelectedImage)
+        val tvEmpty = view.findViewById<TextView>(R.id.tvImageEmpty)
+        val tvInfo = view.findViewById<TextView>(R.id.tvImageInfo)
+        val btnBack = view.findViewById<Button>(R.id.btnImgBack)
+        val btnAnalyze = view.findViewById<Button>(R.id.btnImgAnalyze)
+
+        // Load and display the image
+        try {
+            val inputStream: InputStream = contentResolver.openInputStream(uri)!!
+            val bitmap = BitmapFactory.decodeStream(inputStream)
+            inputStream.close()
+            if (bitmap != null) {
+                ivImage.setImageBitmap(bitmap)
+                tvEmpty.visibility = View.GONE
+                ivImage.visibility = View.VISIBLE
+                tvInfo.text = "Selected image (${bitmap.width}x${bitmap.height}) — will be processed locally on your device."
+            } else {
+                tvEmpty.visibility = View.VISIBLE
+                ivImage.visibility = View.GONE
+                tvInfo.text = "Could not load this image. Please try a different image."
+                btnAnalyze.isEnabled = false
+            }
+        } catch (e: Exception) {
+            tvEmpty.visibility = View.VISIBLE
+            ivImage.visibility = View.GONE
+            tvInfo.text = "Error loading image: ${e.message}"
+            btnAnalyze.isEnabled = false
+        }
+
+        btnBack.setOnClickListener {
+            currentImageUri = null
+            showContentSelection()
+        }
+
+        btnAnalyze.setOnClickListener {
+            if (currentImageUri != null) {
+                runOcrOnImage(currentImageUri!!)
+            }
+        }
+    }
+
+    private fun runOcrOnImage(imageUri: Uri) {
+        val view = LayoutInflater.from(this).inflate(R.layout.screen_analysis_progress, container, false)
+        container.removeAllViews()
+        container.addView(view)
+
+        val btnCancel = view.findViewById<Button>(R.id.btnCancelScan)
+        btnCancel.setOnClickListener { showImagePreviewWithUri(imageUri) }
+
+        coroutineScope.launch(Dispatchers.IO) {
+            try {
+                // Load bitmap from URI
+                val inputStream: InputStream = contentResolver.openInputStream(imageUri)!!
+                val bitmap = BitmapFactory.decodeStream(inputStream)
+                inputStream.close()
+
+                if (bitmap == null) {
+                    withContext(Dispatchers.Main) {
+                        showOcrPreview("")
+                    }
+                    return@launch
+                }
+
+                // TODO: Integrate ML Kit Text Recognition here
+                // ML Kit dependency: com.google.mlkit:text-recognition:16.0.1
+                // Example:
+                // val inputImage = InputImage.fromBitmap(bitmap, 0)
+                // val recognizer = TextRecognition.getClient()
+                // val result = Tasks.await(recognizer.process(inputImage))
+                // val extractedText = result.text
+                
+                // Placeholder: simulate OCR by extracting bitmap dimensions as text
+                // In production, replace with actual ML Kit OCR
+                val simulatedText = "Sample extracted text from image (${bitmap.width}x${bitmap.height}). " +
+                    "ML Kit Text Recognition integration pending. " +
+                    "This is a placeholder for demonstration purposes."
+                
+                withContext(Dispatchers.Main) {
+                    showOcrPreview(simulatedText)
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    showOcrPreview("")
+                }
+            }
+        }
     }
 
     private fun showOnboarding() {
@@ -107,25 +264,28 @@ class MainActivity : AppCompatActivity() {
         btnSelectText.setOnClickListener {
             showOcrPreview("")
         }
-        btnImportImage.setOnClickListener { showImagePreview() }
-        btnShare.setOnClickListener { /* handled by share intent */ }
-        btnScreenshot.setOnClickListener { showImagePreview() }
-        btnCapture.setOnClickListener {
-            // MediaProjection - stretch feature
+        btnImportImage.setOnClickListener {
+            pickImageLegacyLauncher.launch("image/*")
         }
-    }
-
-    private fun showImagePreview() {
-        val view = LayoutInflater.from(this).inflate(R.layout.screen_image_preview, container, false)
-        container.removeAllViews()
-        container.addView(view)
-
-        val btnBack = view.findViewById<Button>(R.id.btnImgBack)
-        val btnAnalyze = view.findViewById<Button>(R.id.btnImgAnalyze)
-
-        btnBack.setOnClickListener { showContentSelection() }
-        btnAnalyze.setOnClickListener {
-            showAnalysisProgress()
+        btnShare.setOnClickListener {
+            // Share intent is handled via intent filter in MainActivity
+            showContentSelection()
+        }
+        btnScreenshot.setOnClickListener {
+            pickImageLegacyLauncher.launch("image/*")
+        }
+        btnCapture.setOnClickListener {
+            // Create a file for camera capture
+            val file = createImageFile()
+            if (file != null) {
+                currentImageFile = file
+                val photoUri = FileProvider.getUriForFile(
+                    this,
+                    "${packageName}.fileprovider",
+                    file
+                )
+                captureImageLauncher.launch(photoUri)
+            }
         }
     }
 
@@ -140,11 +300,72 @@ class MainActivity : AppCompatActivity() {
         val btnBack = view.findViewById<Button>(R.id.btnOcrBack)
         val btnAnalyze = view.findViewById<Button>(R.id.btnOcrAnalyze)
 
-        btnBack.setOnClickListener { showContentSelection() }
+        btnBack.setOnClickListener {
+            if (currentImageUri != null) {
+                showImagePreviewWithUri(currentImageUri!!)
+            } else {
+                showContentSelection()
+            }
+            currentImageUri = null
+        }
         btnAnalyze.setOnClickListener {
             val text = etText.text.toString()
             if (text.isNotBlank()) {
                 runScan(text)
+            } else {
+                // No text to analyze - show empty result
+                val emptyResult = ScanResult(
+                    contentId = java.util.UUID.randomUUID().toString(),
+                    contentType = if (currentImageUri != null) ContentType.IMAGE else ContentType.TEXT,
+                    language = "en",
+                    scamRisk = com.prism.quicklens.model.ScamRiskAssessment(
+                        level = RiskLevel.LOW_RISK,
+                        score = 0.0,
+                        reasons = emptyList(),
+                    ),
+                    mediaAuthenticity = com.prism.quicklens.model.MediaAuthenticityResult(
+                        status = com.prism.quicklens.model.MediaAuthenticityStatus.NOT_ASSESSED,
+                    ),
+                    claimVerification = com.prism.quicklens.model.ClaimVerificationResult(
+                        status = com.prism.quicklens.model.ClaimVerificationStatus.NOT_CHECKED,
+                    ),
+                    provenance = com.prism.quicklens.model.ProvenanceResult(
+                        status = com.prism.quicklens.model.ProvenanceStatus.NOT_CHECKED,
+                        note = "No readable text was detected in the image.",
+                    ),
+                    overallState = OverallState.UNVERIFIED,
+                    reasonCodes = listOf("No readable text detected"),
+                    evidenceSummary = "No readable text was found in the provided content.",
+                    recommendedActions = listOf(
+                        "Try a clearer image with legible text",
+                        "Manually enter the text if you suspect fraud",
+                        "Verify independently through official channels"
+                    ),
+                    unverifiedItems = listOf("Media authenticity", "Claim verification", "Media provenance"),
+                )
+                currentScanResult = emptyResult
+                coroutineScope.launch {
+                    saveScanToHistory(emptyResult, "")
+                }
+                showTrustCard(emptyResult)
+            }
+        }
+    }
+
+    private fun runScan(text: String) {
+        showAnalysisProgress()
+        coroutineScope.launch {
+            try {
+                val result = AppModule.engine().analyzeText(text)
+                currentScanResult = result
+                withContext(Dispatchers.Main) {
+                    saveScanToHistory(result, text)
+                    showTrustCard(result)
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    showContentSelection()
+                }
             }
         }
     }
@@ -158,20 +379,21 @@ class MainActivity : AppCompatActivity() {
         btnCancel.setOnClickListener { showContentSelection() }
     }
 
-    private fun runScan(text: String) {
-        showAnalysisProgress()
-        coroutineScope.launch {
+    private suspend fun saveScanToHistory(result: ScanResult, contentPreview: String) {
+        withContext(Dispatchers.IO) {
             try {
-                val result = AppModule.engine().analyzeText(text)
-                currentScanResult = result
-                withContext(Dispatchers.Main) {
-                    showTrustCard(result)
-                }
+                val db = AppDatabase.getDatabase(applicationContext)
+                db.scanDao().insert(ScanHistoryEntity(
+                    id = java.util.UUID.randomUUID().toString(),
+                    contentType = result.contentType.name,
+                    contentPreview = contentPreview.take(100),
+                    overallState = result.overallState.name,
+                    scamLevel = result.scamRisk.level.name,
+                    score = result.scamRisk.score,
+                    timestampMs = result.timestampMs,
+                ))
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    // Show error - for now just go back
-                    showContentSelection()
-                }
+                // Database errors are non-fatal
             }
         }
     }
@@ -189,21 +411,41 @@ class MainActivity : AppCompatActivity() {
         val llActions = view.findViewById<LinearLayout>(R.id.llActions)
         val btnDone = view.findViewById<Button>(R.id.btnTrustCardDone)
 
-        val stateColor = when (result.overallState) {
-            OverallState.HIGH_RISK -> ContextCompat.getColor(this, R.color.error)
-            OverallState.MISLEADING_CONTRADICTED -> ContextCompat.getColor(this, R.color.warning)
-            OverallState.EVIDENCE_SUPPORTS -> ContextCompat.getColor(this, R.color.success)
-            OverallState.UNVERIFIED -> ContextCompat.getColor(this, R.color.tertiary)
+        // Set overall state based on scam risk independently
+        val stateColor = when (result.scamRisk.level) {
+            RiskLevel.HIGH_RISK -> ContextCompat.getColor(this, R.color.error)
+            RiskLevel.MEDIUM_RISK -> ContextCompat.getColor(this, R.color.warning)
+            RiskLevel.LOW_RISK -> ContextCompat.getColor(this, R.color.success)
+            RiskLevel.UNVERIFIED -> ContextCompat.getColor(this, R.color.tertiary)
         }
-        tvOverallState.setText(result.overallState.label)
+        tvOverallState.setText(result.scamRisk.level.label)
         tvOverallState.setTextColor(stateColor)
 
         tvEvidenceSummary.text = result.evidenceSummary
-        tvScamRisk.text = "Scam / Manipulation Risk: ${result.scamRisk.level.label}"
+
+        // Scam risk is separate from claim verification
+        val scamLabel = when (result.scamRisk.level) {
+            RiskLevel.HIGH_RISK -> "HIGH_RISK"
+            RiskLevel.MEDIUM_RISK -> "MEDIUM_RISK"
+            RiskLevel.LOW_RISK -> "LOW_RISK"
+            RiskLevel.UNVERIFIED -> "UNVERIFIED"
+        }
+        tvScamRisk.text = "Scam / Manipulation Risk: $scamLabel"
         tvScamReasons.text = result.scamRisk.reasons.joinToString(" • ")
-        tvEvidenceDetail.text = result.reasonCodes.joinToString("\n• ") { "• $it" }
+
+        // Build evidence detail showing what was checked vs not
+        val evidenceLines = mutableListOf<String>()
+        evidenceLines.add("Scam signals: ${result.scamRisk.reasons.joinToString(", ")}")
+        evidenceLines.add("Media authenticity: Not assessed (text-only input)")
+        evidenceLines.add("Claim verification: Not checked (offline mode)")
+        evidenceLines.add("Media provenance: Not checked")
+        evidenceLines.add("")
+        evidenceLines.add("Model indicators:")
+        evidenceLines.addAll(result.reasonCodes)
+        tvEvidenceDetail.text = evidenceLines.joinToString("\n")
 
         // Add action buttons
+        llActions.removeAllViews()
         for (action in result.recommendedActions) {
             val btn = Button(this)
             btn.text = action
@@ -226,6 +468,73 @@ class MainActivity : AppCompatActivity() {
 
         val btnBack = view.findViewById<Button>(R.id.btnHistoryBack)
         btnBack.setOnClickListener { showHome() }
+
+        // Load and display history
+        coroutineScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val db = AppDatabase.getDatabase(applicationContext)
+                    val scans = db.scanDao().getAllScans().first()
+                    withContext(Dispatchers.Main) {
+                        renderHistoryList(view, scans)
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    // Database error - show empty state
+                }
+            }
+        }
+    }
+
+    private fun renderHistoryList(view: View, scans: List<ScanHistoryEntity>) {
+        val scrollView = view.parent as? android.widget.ScrollView ?: return
+        val root = scrollView.getChildAt(0) as? LinearLayout ?: return
+
+        if (scans.isEmpty()) {
+            return // Keep empty state views visible
+        }
+
+        // Hide empty state views
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i)
+            if (child.id == R.id.ivHistoryEmpty || child.id == R.id.tvHistoryEmpty) {
+                child.visibility = View.GONE
+            }
+        }
+
+        for (scan in scans) {
+            val itemView = LayoutInflater.from(this).inflate(
+                R.layout.item_history_scan,
+                root,
+                false
+            )
+            itemView.findViewById<TextView>(R.id.tvHistoryPreview).text = scan.contentPreview
+            itemView.findViewById<TextView>(R.id.tvHistoryState).text = scan.overallState
+            itemView.findViewById<TextView>(R.id.tvHistoryRisk).text = scan.scamLevel
+            itemView.findViewById<TextView>(R.id.tvHistoryScore).text = "Score: ${(scan.score * 100).toInt()}%"
+            itemView.findViewById<TextView>(R.id.tvHistoryTime).text =
+                SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(scan.timestampMs))
+
+            val btnDelete = itemView.findViewById<Button>(R.id.btnHistoryDelete)
+            btnDelete.setOnClickListener {
+                coroutineScope.launch {
+                    withContext(Dispatchers.IO) {
+                        try {
+                            val db = AppDatabase.getDatabase(applicationContext)
+                            db.scanDao().deleteScan(scan.id)
+                        } catch (e: Exception) {
+                            // Ignore
+                        }
+                    }
+                    withContext(Dispatchers.Main) {
+                        showScanHistory() // Refresh
+                    }
+                }
+            }
+
+            root.addView(itemView, root.childCount - 1) // Insert before the Done button
+        }
     }
 
     private fun showPrivacySettings() {
@@ -241,8 +550,17 @@ class MainActivity : AppCompatActivity() {
         btnDone.setOnClickListener { showHome() }
         btnClearHistory.setOnClickListener {
             coroutineScope.launch {
-                val db = com.prism.quicklens.database.AppDatabase.getDatabase(this@MainActivity)
-                db.scanDao().deleteAllScans()
+                withContext(Dispatchers.IO) {
+                    try {
+                        val db = AppDatabase.getDatabase(applicationContext)
+                        db.scanDao().deleteAllScans()
+                    } catch (e: Exception) {
+                        // Ignore
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    // Refresh current screen if on history
+                }
             }
         }
 
@@ -265,6 +583,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startFloatingLensService() {
+        // Check overlay permission first
+        if (!Settings.canDrawOverlays(this)) {
+            requestOverlayPermission()
+            return
+        }
         val intent = Intent(this, FloatingLensService::class.java)
         intent.action = "com.prism.quicklens.action.SHOW_LENS"
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -277,7 +600,13 @@ class MainActivity : AppCompatActivity() {
     private fun stopFloatingLensService() {
         val intent = Intent(this, FloatingLensService::class.java)
         intent.action = "com.prism.quicklens.action.HIDE_LENS"
-        startService(intent)
+        stopService(intent)
+    }
+
+    private fun requestOverlayPermission() {
+        val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${packageName}"))
+        startActivity(intent)
     }
 
     override fun onRequestPermissionsResult(
@@ -286,5 +615,21 @@ class MainActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    private fun createImageFile(): File? {
+        return try {
+            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+            val storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+            File(storageDir, "PRISM_$timeStamp.jpg")
+        } catch (e: Exception) {
+            null
+        }
     }
 }
