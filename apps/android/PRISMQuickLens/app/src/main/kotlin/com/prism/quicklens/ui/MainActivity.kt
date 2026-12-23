@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -433,19 +434,29 @@ class MainActivity : AppCompatActivity() {
 
         val etText = view.findViewById<android.widget.EditText>(R.id.etOcrText)
         etText.setText(initialText)
+        if (initialText.isBlank()) {
+            etText.requestFocus()
+            etText.post {
+                (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
+                    ?.showSoftInput(etText, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
 
         val btnBack = view.findViewById<Button>(R.id.btnOcrBack)
         val btnAnalyze = view.findViewById<Button>(R.id.btnOcrAnalyze)
 
         btnBack.setOnClickListener {
-            if (currentImageUri != null) {
-                showImagePreviewWithUri(currentImageUri!!)
+            val selectedImage = currentImageUri
+            if (selectedImage != null) {
+                // Keep the URI alive so the image preview can be analysed again.
+                showImagePreviewWithUri(selectedImage)
             } else {
                 showContentSelection()
             }
-            currentImageUri = null
         }
         btnAnalyze.setOnClickListener {
+            (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
+                ?.hideSoftInputFromWindow(etText.windowToken, 0)
             val text = etText.text.toString()
             if (text.isNotBlank()) {
                 runScan(text)
