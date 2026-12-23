@@ -622,7 +622,7 @@ class MainActivity : AppCompatActivity() {
             val actionView = TextView(this).apply {
                 text = "•  $action"
                 textSize = 14f
-                setTextColor(ContextCompat.getColor(this, R.color.onSurface))
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.onSurface))
                 val padding = (14 * resources.displayMetrics.density).toInt()
                 setPadding(padding, padding, padding, padding)
                 background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_prism_option)
