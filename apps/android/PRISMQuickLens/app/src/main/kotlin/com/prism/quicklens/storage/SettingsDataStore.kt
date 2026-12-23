@@ -24,6 +24,7 @@ class SettingsDataStore(private val context: Context) {
         val FLOATING_LENS_ENABLED = booleanPreferencesKey("floating_lens_enabled")
         val LANGUAGE = stringPreferencesKey("language")
         val CAPTURE_PERMISSION_EXPLAINED = booleanPreferencesKey("capture_permission_explained")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     suspend fun saveSettings(settings: AppSettings) {
@@ -49,6 +50,19 @@ class SettingsDataStore(private val context: Context) {
             language = preferences[LANGUAGE] ?: "en",
             capturePermissionExplained = preferences[CAPTURE_PERMISSION_EXPLAINED] ?: false,
         )
+    }
+
+
+    suspend fun hasCompletedOnboarding(): Boolean {
+        return try {
+            context.prismSettingsDataStore.data.first()[ONBOARDING_COMPLETED] ?: false
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.prismSettingsDataStore.edit { it[ONBOARDING_COMPLETED] = completed }
     }
 
     suspend fun setFloatingLensEnabled(enabled: Boolean) {
