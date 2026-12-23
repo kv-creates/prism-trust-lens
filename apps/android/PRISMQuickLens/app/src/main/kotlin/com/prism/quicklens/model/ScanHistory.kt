@@ -8,7 +8,7 @@ import java.util.UUID
 @Entity(tableName = "scan_history")
 data class ScanHistoryEntity(
     @PrimaryKey
-    val id: String = UUID.randomUUID().toString(),
+    val id: String,
     @ColumnInfo(name = "content_type") val contentType: String,
     @ColumnInfo(name = "content_preview") val contentPreview: String,
     @ColumnInfo(name = "overall_state") val overallState: String,

@@ -20,5 +20,9 @@ Thumbs.db
 # Kotlin
 *.class
 
+# Python
+__pycache__/
+*.pyc
+
 # Gradle cache
 .gradle/

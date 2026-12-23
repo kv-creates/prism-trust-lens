@@ -1,11 +1,11 @@
 """
 evaluate_model.py
-================
+=================
 Evaluates the exported TF-IDF + Logistic Regression model on the test set.
 Prints precision, recall, F1, confusion matrix, and false-positive rate.
 
-No metrics are invented — all are computed from the test split using the
-exported model JSON (same format the Android app loads at runtime).
+No metrics are invented — all are computed from the genuinely held-out test
+split using the exported model JSON (same format the Android app loads at runtime).
 """
 
 import json
@@ -104,7 +104,8 @@ def main():
     print(f"F1:        {f1:.4f}")
     print(f"Confusion matrix: TN={tn} FP={fp} FN={fn} TP={tp}")
     print(f"False positive rate: {fpr:.4f}")
-
-
-if __name__ == "__main__":
-    main()
+    print()
+    print("Limitations:")
+    print("  - Metrics computed on synthetic data only")
+    print("  - English-only tokenisation (Hindi/Marathi not tested)")
+    print("  - Real-world performance may differ significantly")
