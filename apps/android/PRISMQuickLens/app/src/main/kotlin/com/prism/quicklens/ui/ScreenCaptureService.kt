@@ -34,6 +34,7 @@ class ScreenCaptureService : Service() {
         const val EXTRA_RESULT_DATA = "com.prism.quicklens.capture.RESULT_DATA"
         private const val CHANNEL_ID = "prism_screen_capture"
         private const val NOTIFICATION_ID = 4207
+        private const val ACTION_STOP = "com.prism.quicklens.capture.STOP"
     }
 
     private var projection: MediaProjection? = null
@@ -46,6 +47,12 @@ class ScreenCaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            completed.set(true)
+            cleanup()
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
         @Suppress("DEPRECATION")
         val resultData = intent?.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
@@ -55,10 +62,15 @@ class ScreenCaptureService : Service() {
         }
 
         createNotificationChannel()
+        val stopIntent = PendingIntent.getService(
+            this, 1, Intent(this, ScreenCaptureService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(com.prism.quicklens.R.drawable.ic_prism_mark)
             .setContentTitle("PRISM is inspecting your screen")
             .setContentText("One-time, on-device text extraction.")
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause, "Stop", stopIntent).build())
             .setOngoing(true)
             .build()
         ServiceCompat.startForeground(
