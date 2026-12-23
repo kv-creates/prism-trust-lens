@@ -166,7 +166,7 @@
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_prism_option"
-                android:text="Privacy & settings"
+                android:text="Privacy &amp; settings"
                 android:textAllCaps="false"
                 android:textColor="@color/onSurface"
                 android:textSize="14sp" />
