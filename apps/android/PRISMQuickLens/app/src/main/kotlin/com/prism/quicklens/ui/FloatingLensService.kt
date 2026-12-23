@@ -1,5 +1,6 @@
 package com.prism.quicklens.ui
 
+import android.animation.ValueAnimator
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,24 +8,34 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.app.ServiceCompat
 import com.prism.quicklens.R
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** User-invoked overlay. It never reads another app's window or clipboard. */
+/**
+ * User-invoked contextual overlay.
+ *
+ * The service does not read another app's window, clipboard or accessibility tree.
+ * Every inspection route requires an explicit Android selection, share or picker action.
+ */
 class FloatingLensService : Service() {
     private lateinit var windowManager: WindowManager
     private var floatingLens: View? = null
@@ -60,12 +71,15 @@ class FloatingLensService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun createNotification() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID, "PRISM Lens", NotificationManager.IMPORTANCE_LOW
+                CHANNEL_ID,
+                "PRISM Lens",
+                NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Shown while the user-enabled PRISM lens is active"
                 enableLights(false)
@@ -73,11 +87,14 @@ class FloatingLensService : Service() {
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
+
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pending = PendingIntent.getActivity(
-            this, 0, openIntent,
+            this,
+            0,
+            openIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
@@ -87,7 +104,14 @@ class FloatingLensService : Service() {
             .setContentIntent(pending)
             .setOngoing(true)
             .build()
-        startForeground(NOTIFICATION_ID, notification)
+
+        // A visible, user-started overlay is a special-use foreground service.
+        val serviceType = if (Build.VERSION.SDK_INT >= 34) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
     }
 
     private fun showFloatingLens() {
@@ -107,8 +131,8 @@ class FloatingLensService : Service() {
                 setColor(Color.rgb(13, 27, 45))
                 setStroke(dp(1), Color.rgb(71, 210, 235))
             }
-            contentDescription = "PRISM contextual lens. Tap to open actions."
-            elevation = dp(12).toFloat()
+            contentDescription = "PRISM contextual lens. Tap to open actions. Drag to reposition."
+            elevation = dp(14).toFloat()
         }
         val mark = TextView(this).apply {
             text = "✦"
@@ -129,7 +153,9 @@ class FloatingLensService : Service() {
         bubble.addView(label, LinearLayout.LayoutParams(dp(42), dp(12)))
 
         val params = WindowManager.LayoutParams(
-            dp(58), dp(58), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            dp(58),
+            dp(58),
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
@@ -154,15 +180,26 @@ class FloatingLensService : Service() {
                     val dy = event.rawY - downRawY
                     if (abs(dx) > dp(6) || abs(dy) > dp(6)) {
                         isDragging = true
-                        params.x = downWindowX + dx.toInt()
-                        params.y = downWindowY + dy.toInt()
-                        try { windowManager.updateViewLayout(bubble, params) }
-                        catch (_: IllegalArgumentException) { }
+                        val metrics = resources.displayMetrics
+                        params.x = (downWindowX + dx.toInt())
+                            .coerceIn(dp(4), max(dp(4), metrics.widthPixels - params.width - dp(4)))
+                        params.y = (downWindowY + dy.toInt())
+                            .coerceIn(dp(52), max(dp(52), metrics.heightPixels - params.height - dp(72)))
+                        try {
+                            windowManager.updateViewLayout(bubble, params)
+                        } catch (_: IllegalArgumentException) {
+                            // The overlay was removed while a gesture was finishing.
+                        }
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!isDragging) toggleActionPanel()
+                    if (!isDragging) {
+                        bubble.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                        toggleActionPanel()
+                    } else {
+                        snapBubbleToNearestEdge(bubble, params)
+                    }
                     isDragging = false
                     true
                 }
@@ -172,7 +209,45 @@ class FloatingLensService : Service() {
 
         floatingLens = bubble
         lensParams = params
-        windowManager.addView(bubble, params)
+        try {
+            windowManager.addView(bubble, params)
+            bubble.alpha = 0f
+            bubble.scaleX = 0.9f
+            bubble.scaleY = 0.9f
+            bubble.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(220)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        } catch (_: Exception) {
+            floatingLens = null
+            lensParams = null
+            stopSelf()
+        }
+    }
+
+    private fun snapBubbleToNearestEdge(bubble: View, params: WindowManager.LayoutParams) {
+        val width = resources.displayMetrics.widthPixels
+        val targetX = if (params.x + params.width / 2 < width / 2) {
+            dp(6)
+        } else {
+            max(dp(6), width - params.width - dp(6))
+        }
+        ValueAnimator.ofInt(params.x, targetX).apply {
+            duration = 180L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { animator ->
+                params.x = animator.animatedValue as Int
+                try {
+                    windowManager.updateViewLayout(bubble, params)
+                } catch (_: IllegalArgumentException) {
+                    cancel()
+                }
+            }
+            start()
+        }
     }
 
     private fun toggleActionPanel() {
@@ -184,7 +259,7 @@ class FloatingLensService : Service() {
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(16), dp(17), dp(17))
+            setPadding(dp(17), dp(15), dp(17), dp(17))
             background = GradientDrawable().apply {
                 cornerRadius = dp(25).toFloat()
                 setColor(Color.rgb(14, 25, 42))
@@ -195,16 +270,38 @@ class FloatingLensService : Service() {
                 if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
                     removeActionPanel()
                     true
-                } else false
+                } else {
+                    false
+                }
             }
         }
-        panel.addView(TextView(this).apply {
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val brand = TextView(this).apply {
             text = "PRISM  /  QUICK LENS"
             textSize = 10f
             letterSpacing = 0.13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(103, 232, 249))
-        })
+        }
+        val close = TextView(this).apply {
+            text = "×"
+            textSize = 23f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(166, 184, 202))
+            contentDescription = "Close PRISM action panel"
+            setPadding(dp(9), 0, dp(2), 0)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { removeActionPanel() }
+        }
+        header.addView(brand, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(close)
+        panel.addView(header)
+
         panel.addView(TextView(this).apply {
             text = "What should we inspect?"
             textSize = 19f
@@ -213,22 +310,31 @@ class FloatingLensService : Service() {
             setPadding(0, dp(7), 0, dp(3))
         })
         panel.addView(TextView(this).apply {
-            text = "You choose the content. Nothing is read in the background."
+            text = "Select text in its app and choose PRISM, or use one of these actions."
             textSize = 12f
             setTextColor(Color.rgb(166, 184, 202))
             setPadding(0, 0, 0, dp(8))
         })
 
-        addAction(panel, "Select highlighted text", "Use Android's text-selection menu", MainActivity.ACTION_TEXT)
+        addAction(panel, "Paste or type text", "Check a message or copied selection", MainActivity.ACTION_TEXT)
         addAction(panel, "Choose image or screenshot", "Open the system photo picker", MainActivity.ACTION_IMAGE)
-        addAction(panel, "Open PRISM", "All tools, history and privacy settings", MainActivity.ACTION_HOME)
+        addAction(panel, "Open PRISM", "History, privacy and all inspection tools", MainActivity.ACTION_HOME)
 
         val metrics = resources.displayMetrics
-        val maxX = max(dp(8), metrics.widthPixels - dp(320))
+        val panelWidth = dp(304)
+        val maxX = max(dp(8), metrics.widthPixels - panelWidth - dp(8))
         val x = min(max(dp(8), lensParams?.x ?: dp(12)), maxX)
-        val y = (lensParams?.y ?: dp(220)) + dp(68)
+        val bubbleY = lensParams?.y ?: dp(220)
+        val estimatedPanelHeight = dp(300)
+        val belowY = bubbleY + dp(66)
+        val y = if (belowY + estimatedPanelHeight > metrics.heightPixels - dp(24)) {
+            max(dp(52), bubbleY - estimatedPanelHeight - dp(8))
+        } else {
+            belowY
+        }
         val params = WindowManager.LayoutParams(
-            dp(304), WindowManager.LayoutParams.WRAP_CONTENT,
+            panelWidth,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
@@ -236,21 +342,39 @@ class FloatingLensService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             this.x = x
-            this.y = min(y, max(dp(8), metrics.heightPixels - dp(390)))
+            this.y = y
         }
+
         panelView = panel
-        windowManager.addView(panel, params)
+        try {
+            windowManager.addView(panel, params)
+            panel.alpha = 0f
+            panel.translationY = dp(10).toFloat()
+            panel.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(210)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        } catch (_: Exception) {
+            panelView = null
+        }
     }
 
     private fun addAction(parent: LinearLayout, title: String, subtitle: String, action: String) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(13), dp(12), dp(13), dp(12))
-            background = GradientDrawable().apply {
+            val shape = GradientDrawable().apply {
                 cornerRadius = dp(16).toFloat()
                 setColor(Color.rgb(24, 41, 62))
                 setStroke(dp(1), Color.rgb(42, 65, 88))
             }
+            background = RippleDrawable(
+                ColorStateList.valueOf(Color.argb(50, 103, 232, 249)),
+                shape,
+                null
+            )
             isClickable = true
             isFocusable = true
             contentDescription = "$title. $subtitle"
@@ -268,10 +392,13 @@ class FloatingLensService : Service() {
             setTextColor(Color.rgb(166, 184, 202))
             setPadding(0, dp(3), 0, 0)
         })
-        parent.addView(row, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(7) })
+        parent.addView(
+            row,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(7) }
+        )
     }
 
     private fun openPrism(action: String) {
@@ -284,20 +411,37 @@ class FloatingLensService : Service() {
         startActivity(intent)
     }
 
-    private fun removeActionPanel() {
-        panelView?.let {
-            try { windowManager.removeView(it) }
-            catch (_: IllegalArgumentException) { }
-        }
+    private fun removeActionPanel(animated: Boolean = true) {
+        val view = panelView ?: return
         panelView = null
+        val remove = {
+            try {
+                if (::windowManager.isInitialized) windowManager.removeView(view)
+            } catch (_: IllegalArgumentException) {
+                // The window was already removed.
+            }
+        }
+        if (animated && view.isAttachedToWindow) {
+            view.animate()
+                .alpha(0f)
+                .translationY(-dp(8).toFloat())
+                .setDuration(140)
+                .withEndAction { remove() }
+                .start()
+        } else {
+            remove()
+        }
     }
 
     private fun hideFloatingLens() {
         if (::windowManager.isInitialized) {
-            removeActionPanel()
+            removeActionPanel(animated = false)
             floatingLens?.let {
-                try { windowManager.removeView(it) }
-                catch (_: IllegalArgumentException) { }
+                try {
+                    windowManager.removeView(it)
+                } catch (_: IllegalArgumentException) {
+                    // Already removed.
+                }
             }
         }
         floatingLens = null
