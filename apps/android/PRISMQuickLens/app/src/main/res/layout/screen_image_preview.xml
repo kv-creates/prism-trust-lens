@@ -4,56 +4,73 @@
     android:layout_height="match_parent"
     android:background="@color/surface"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingStart="20dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="22dp">
 
     <TextView
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Image Selected"
-        android:textSize="24sp"
+        android:text="PRISM  /  IMAGE INPUT"
+        android:textColor="@color/primary"
+        android:textSize="10sp"
         android:textStyle="bold"
-        android:textColor="@color/onSurface" />
+        android:letterSpacing="0.14" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Preview and confirm before analysis"
-        android:textSize="16sp"
+        android:layout_marginTop="12dp"
+        android:text="Review your image"
+        android:textColor="@color/onSurface"
+        android:textSize="27sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:layout_marginBottom="18dp"
+        android:text="Confirm the selected image before extracting text."
         android:textColor="@color/onSurfaceVariant"
-        android:layout_marginBottom="16dp" />
+        android:textSize="14sp" />
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="300dp"
-        android:background="@color/surfaceContainer"
-        android:layout_marginBottom="16dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_prism_card"
+        android:padding="8dp">
 
         <ImageView
             android:id="@+id/ivSelectedImage"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:scaleType="centerInside"
-            android:contentDescription="Selected image preview" />
+            android:scaleType="fitCenter"
+            android:contentDescription="Preview of the image selected for OCR"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvImageEmpty"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center"
             android:text="No image selected"
-            android:textSize="14sp"
             android:textColor="@color/onSurfaceVariant"
-            android:layout_gravity="center" />
-
+            android:textSize="14sp" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/tvImageInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="This image will be processed locally on your device."
-        android:textSize="14sp"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="16dp"
+        android:text="PRISM extracts readable text locally. This does not authenticate the image itself."
         android:textColor="@color/onSurfaceVariant"
-        android:layout_marginBottom="24dp" />
+        android:textSize="12sp"
+        android:lineSpacingExtra="2dp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -63,22 +80,26 @@
         <Button
             android:id="@+id/btnImgBack"
             android:layout_width="0dp"
-            android:layout_height="56dp"
+            android:layout_height="54dp"
             android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_prism_option"
             android:text="Back"
+            android:textAllCaps="false"
             android:textColor="@color/onSurface"
-            android:backgroundTint="@color/surfaceContainer"
-            android:layout_marginEnd="8dp" />
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnImgAnalyze"
             android:layout_width="0dp"
-            android:layout_height="56dp"
+            android:layout_height="54dp"
             android:layout_weight="1"
-            android:text="Run OCR &amp; Analyze"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_prism_primary"
+            android:text="Extract text  →"
+            android:textAllCaps="false"
             android:textColor="@color/onPrimary"
-            android:backgroundTint="@color/primary"
-            android:layout_marginStart="8dp" />
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </LinearLayout>
-
 </LinearLayout>

@@ -3,7 +3,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface"
-    android:padding="16dp">
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:paddingStart="20dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="24dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,185 +16,184 @@
         android:orientation="vertical">
 
         <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PRISM  /  CONTROLS"
+            android:textColor="@color/primary"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.14" />
+
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Settings &amp; Privacy"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="@color/onSurface" />
+            android:layout_marginTop="12dp"
+            android:text="Privacy & settings"
+            android:textColor="@color/onSurface"
+            android:textSize="27sp"
+            android:textStyle="bold" />
 
-        <!-- Offline mode -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="18dp"
+            android:text="You decide when PRISM is visible and what stays on your device."
+            android:textColor="@color/onSurfaceVariant"
+            android:textSize="14sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:paddingBottom="16dp">
+            android:padding="16dp"
+            android:layout_marginBottom="11dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Mode"
-                android:textSize="14sp"
+                android:text="PROCESSING MODE"
                 android:textColor="@color/primary"
-                android:textStyle="bold" />
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.12" />
 
             <Switch
                 android:id="@+id/switchOfflineMode"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="8dp"
+                android:text="Offline assessment"
+                android:textColor="@color/onSurface"
+                android:enabled="false"
+                android:checked="true" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Offline assessment is the active path in this build; online evidence provider is not connected."
-                android:textSize="14sp"
+                android:layout_marginTop="4dp"
+                android:text="Active in this build. Online claim verification is not connected yet."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="4dp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Floating lens -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:paddingBottom="16dp">
+            android:padding="16dp"
+            android:layout_marginBottom="11dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Floating Lens"
-                android:textSize="14sp"
+                android:text="FLOATING LENS"
                 android:textColor="@color/primary"
-                android:textStyle="bold" />
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.12" />
 
             <Switch
                 android:id="@+id/switchFloatingLens"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="8dp"
+                android:text="Show PRISM over other apps"
+                android:textColor="@color/onSurface" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Draggable bubble for quick access"
-                android:textSize="14sp"
+                android:layout_marginTop="4dp"
+                android:text="Requires Android's Display over other apps permission. Tap the bubble to inspect selected content."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="4dp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Capture permission -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:paddingBottom="16dp">
+            android:padding="16dp"
+            android:layout_marginBottom="11dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Capture Permission"
-                android:textSize="14sp"
+                android:text="YOUR CONTENT"
                 android:textColor="@color/primary"
-                android:textStyle="bold" />
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.12" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Screen capture requires your explicit consent"
-                android:textSize="16sp"
-                android:textColor="@color/onSurface"
-                android:layout_marginTop="8dp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="PRISM never uses AccessibilityService to read other apps."
-                android:textSize="14sp"
+                android:layout_marginTop="8dp"
+                android:text="Text you scan and its result preview are stored locally in scan history. Images are not saved as history attachments."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="4dp" />
-        </LinearLayout>
-
-        <!-- Data -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="16dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Data"
-                android:textSize="14sp"
-                android:textColor="@color/primary"
-                android:textStyle="bold" />
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
 
             <Button
                 android:id="@+id/btnClearHistory"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:text="Clear History"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_prism_option"
+                android:text="Clear scan history"
+                android:textAllCaps="false"
                 android:textColor="@color/error"
-                android:backgroundTint="@android:color/transparent"
-                android:layout_marginTop="8dp" />
+                android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- Language -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:paddingBottom="16dp">
+            android:padding="16dp"
+            android:layout_marginBottom="18dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Language"
-                android:textSize="14sp"
+                android:text="LANGUAGE & CAPABILITIES"
                 android:textColor="@color/primary"
-                android:textStyle="bold" />
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.12" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="English"
-                android:textSize="16sp"
+                android:layout_marginTop="8dp"
+                android:text="Interface: English"
                 android:textColor="@color/onSurface"
-                android:layout_marginTop="8dp" />
-        </LinearLayout>
-
-        <!-- Privacy info -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="24dp">
+                android:textSize="14sp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Privacy Information"
-                android:textSize="14sp"
-                android:textColor="@color/primary"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="PRISM processes content on your device by default. No silent monitoring. No AccessibilityService. No unnecessary cloud uploads."
-                android:textSize="14sp"
+                android:layout_marginTop="4dp"
+                android:text="The current scam model and bundled OCR recognizer are English/Latin only. Hindi and Marathi model support is not validated."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="8dp" />
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btnSettingsDone"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:background="@drawable/bg_prism_primary"
             android:text="Done"
-            android:textColor="@color/onSurface"
-            android:backgroundTint="@color/surfaceContainer" />
-
+            android:textAllCaps="false"
+            android:textColor="@color/onPrimary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

@@ -3,7 +3,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface"
-    android:padding="20dp">
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:paddingStart="20dp"
+    android:paddingTop="23dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="24dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,177 +18,240 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Trust Card"
-            android:textSize="24sp"
+            android:text="PRISM  /  TRUST CARD"
+            android:textColor="@color/primary"
+            android:textSize="10sp"
             android:textStyle="bold"
-            android:textColor="@color/onSurface" />
+            android:letterSpacing="0.14" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="11dp"
+            android:text="Your result"
+            android:textColor="@color/onSurface"
+            android:textSize="28sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:layout_marginTop="15dp"
+            android:layout_marginBottom="14dp"
             android:background="@drawable/bg_prism_hero"
-            android:padding="20dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="12dp">
+            android:orientation="vertical"
+            android:padding="20dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SCAM SIGNAL ASSESSMENT"
-                android:textSize="14sp"
-                android:textColor="@color/onSurfaceVariant" />
+                android:background="@drawable/bg_prism_chip"
+                android:paddingStart="10dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="6dp"
+                android:text="ASSESSMENT STATUS"
+                android:textColor="@color/primary"
+                android:textSize="9sp"
+                android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvOverallState"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="8dp"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:id="@+id/tvOverallState"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="UNVERIFIED"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/tertiary" />
-
-            </LinearLayout>
+                android:layout_marginTop="14dp"
+                android:text="UNVERIFIED"
+                android:textColor="@color/tertiary"
+                android:textSize="25sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvEvidenceSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
                 android:text="No scan has been performed."
-                android:textSize="15sp"
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="16dp" />
+                android:textSize="14sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
-        <!-- Dimension rows -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Media Authenticity: Not Assessed"
-            android:textSize="16sp"
-            android:textColor="@color/onSurface"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="4dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Not assessed for text-only input."
-            android:textSize="13sp"
-            android:textColor="@color/onSurfaceVariant"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Claim Credibility: Not Checked"
-            android:textSize="16sp"
-            android:textColor="@color/onSurface"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="4dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Not checked in offline mode."
-            android:textSize="13sp"
-            android:textColor="@color/onSurfaceVariant"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/tvScamRisk"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Scam / Manipulation Risk: LOW_RISK"
-            android:textSize="16sp"
-            android:textStyle="bold"
+            android:text="WHAT PRISM CHECKED"
             android:textColor="@color/primary"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="4dp" />
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.13"
+            android:layout_marginBottom="9dp" />
 
-        <TextView
-            android:id="@+id/tvScamReasons"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="13sp"
-            android:textColor="@color/onSurfaceVariant"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Media Provenance: Not Checked"
-            android:textSize="16sp"
-            android:textColor="@color/onSurface"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="4dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Missing provenance indicators do not indicate fakery."
-            android:textSize="13sp"
-            android:textColor="@color/onSurfaceVariant"
-            android:layout_marginBottom="12dp" />
-
-        <!-- Evidence card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:background="@color/surfaceContainer"
-            android:padding="16dp"
-            android:layout_marginBottom="12dp">
+            android:padding="15dp"
+            android:layout_marginBottom="9dp">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/tvScamRisk"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Evidence Explanation"
-                android:textSize="18sp"
+                android:text="Scam / manipulation risk"
+                android:textColor="@color/primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvScamReasons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="No strong model indicators matched."
+                android:textColor="@color/onSurfaceVariant"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
+            android:orientation="vertical"
+            android:padding="15dp"
+            android:layout_marginBottom="9dp">
+
+            <TextView
+                android:id="@+id/tvMediaAuthenticityTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Media authenticity  ·  NOT ASSESSED"
+                android:textColor="@color/onSurface"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvMediaAuthenticityBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Not assessed."
+                android:textColor="@color/onSurfaceVariant"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
+            android:orientation="vertical"
+            android:padding="15dp"
+            android:layout_marginBottom="9dp">
+
+            <TextView
+                android:id="@+id/tvClaimCredibilityTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Claim credibility  ·  NOT CHECKED"
+                android:textColor="@color/onSurface"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvClaimCredibilityBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Not checked."
+                android:textColor="@color/onSurfaceVariant"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
+            android:orientation="vertical"
+            android:padding="15dp"
+            android:layout_marginBottom="13dp">
+
+            <TextView
+                android:id="@+id/tvProvenanceTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Media provenance  ·  NOT CHECKED"
+                android:textColor="@color/onSurface"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvProvenanceBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Not checked. Missing credentials do not prove fakery."
+                android:textColor="@color/onSurfaceVariant"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_hero"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="WHY THIS RESULT"
+                android:textColor="@color/primary"
+                android:textSize="10sp"
                 android:textStyle="bold"
-                android:textColor="@color/onSurface" />
+                android:letterSpacing="0.13" />
 
             <TextView
                 android:id="@+id/tvEvidenceDetail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text=""
-                android:textSize="15sp"
+                android:layout_marginTop="9dp"
+                android:text="Assessment details will appear here."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="8dp" />
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Recommended Actions"
-            android:textSize="18sp"
+            android:text="SUGGESTED NEXT STEPS"
+            android:textColor="@color/primary"
+            android:textSize="10sp"
             android:textStyle="bold"
-            android:textColor="@color/onSurface"
-            android:layout_marginTop="12dp" />
+            android:letterSpacing="0.13"
+            android:layout_marginBottom="5dp" />
 
         <LinearLayout
             android:id="@+id/llActions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:layout_marginBottom="24dp" />
+            android:layout_marginBottom="19dp" />
 
         <Button
             android:id="@+id/btnTrustCardDone"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:background="@drawable/bg_prism_primary"
             android:text="Done"
-            android:textColor="@color/onSurface"
-            android:backgroundTint="@color/surfaceContainer" />
-
+            android:textAllCaps="false"
+            android:textColor="@color/onPrimary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

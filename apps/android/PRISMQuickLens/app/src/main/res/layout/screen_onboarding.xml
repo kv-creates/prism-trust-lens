@@ -3,221 +3,248 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface"
-    android:padding="16dp">
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:paddingStart="20dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="28dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:src="@drawable/ic_prism_mark"
+                android:tint="@color/primary"
+                android:contentDescription="PRISM mark" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="11dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PRISM"
+                    android:textColor="@color/onSurface"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.12" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="QUICKLENS"
+                    android:textColor="@color/onSurfaceVariant"
+                    android:textSize="9sp"
+                    android:letterSpacing="0.18" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_prism_chip"
+                android:paddingStart="10dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="6dp"
+                android:text="PRIVATE BY DESIGN"
+                android:textColor="@color/primary"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Welcome to PRISM"
+            android:layout_marginTop="34dp"
+            android:text="Pause before you trust."
+            android:textColor="@color/onSurface"
             android:textSize="32sp"
             android:textStyle="bold"
-            android:textColor="@color/onSurface"
-            android:layout_marginBottom="8dp" />
+            android:lineSpacingExtra="2dp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Your privacy-first lens against AI fraud and misinformation"
-            android:textSize="16sp"
+            android:layout_marginTop="9dp"
+            android:layout_marginBottom="21dp"
+            android:text="A quick, private way to inspect suspicious messages and screenshots. You stay in control of what PRISM sees."
             android:textColor="@color/onSurfaceVariant"
-            android:layout_marginBottom="32dp" />
+            android:textSize="15sp"
+            android:lineSpacingExtra="3dp" />
 
-        <!-- Card 1 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_hero"
             android:orientation="vertical"
-            android:background="@color/surfaceContainer"
             android:padding="20dp"
-            android:layout_marginBottom="12dp">
+            android:layout_marginBottom="13dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="?"
-                android:textSize="24sp"
+                android:text="✦"
                 android:textColor="@color/primary"
-                android:layout_gravity="center_horizontal" />
+                android:textSize="30sp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="What PRISM does"
-                android:textSize="20sp"
-                android:textStyle="bold"
+                android:layout_marginTop="7dp"
+                android:text="Your trust lens, on your terms."
                 android:textColor="@color/onSurface"
-                android:layout_marginTop="8dp" />
+                android:textSize="21sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="A floating lens that checks suspicious messages, images, videos, voice notes, URLs, and QR codes for AI fraud and misinformation."
-                android:textSize="15sp"
+                android:layout_marginTop="7dp"
+                android:text="Select text or choose an image. PRISM extracts readable text and checks English scam signals locally."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="8dp" />
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
-        <!-- Card 2 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:background="@color/surfaceContainer"
-            android:padding="20dp"
-            android:layout_marginBottom="12dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="&#128273;"
-                android:textSize="24sp"
-                android:textColor="@color/primary"
-                android:layout_gravity="center_horizontal" />
+            android:padding="16dp"
+            android:layout_marginBottom="10dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Why we request permissions"
-                android:textSize="20sp"
-                android:textStyle="bold"
+                android:text="01   You choose what to inspect"
                 android:textColor="@color/onSurface"
-                android:layout_marginTop="8dp" />
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Overlay permission shows the floating lens. Screen capture is used only when you explicitly choose it."
-                android:textSize="15sp"
+                android:layout_marginTop="5dp"
+                android:text="Use Android text selection, Share, or the image picker. PRISM does not silently read other apps."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="8dp" />
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
-        <!-- Card 3 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:background="@color/surfaceContainer"
-            android:padding="20dp"
-            android:layout_marginBottom="12dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="&#128272;"
-                android:textSize="24sp"
-                android:textColor="@color/primary"
-                android:layout_gravity="center_horizontal" />
+            android:padding="16dp"
+            android:layout_marginBottom="10dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Offline is the default"
-                android:textSize="20sp"
-                android:textStyle="bold"
+                android:text="02   Offline by default"
                 android:textColor="@color/onSurface"
-                android:layout_marginTop="8dp" />
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Core assessment runs on your device. Internet is used only if you opt in to deep verification."
-                android:textSize="15sp"
+                android:layout_marginTop="5dp"
+                android:text="The current scam-signal assessment and OCR run on this device. No content is uploaded by this build."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="8dp" />
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
-        <!-- Card 4 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:background="@color/surfaceContainer"
-            android:padding="20dp"
-            android:layout_marginBottom="12dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="&#128187;"
-                android:textSize="24sp"
-                android:textColor="@color/primary"
-                android:layout_gravity="center_horizontal" />
+            android:padding="16dp"
+            android:layout_marginBottom="10dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="What information is stored"
-                android:textSize="20sp"
-                android:textStyle="bold"
+                android:text="03   Understand the limits"
                 android:textColor="@color/onSurface"
-                android:layout_marginTop="8dp" />
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Temporary local history only. No real personal data. You can clear or delete it anytime."
-                android:textSize="15sp"
+                android:layout_marginTop="5dp"
+                android:text="This version checks English text for scam signals. It does not verify facts, detect deepfakes, or assess Hindi/Marathi model performance."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="8dp" />
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
-        <!-- Card 5 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:background="@color/surfaceContainer"
-            android:padding="20dp"
-            android:layout_marginBottom="24dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="&#128419;"
-                android:textSize="24sp"
-                android:textColor="@color/primary"
-                android:layout_gravity="center_horizontal" />
+            android:padding="16dp"
+            android:layout_marginBottom="19dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="How to disable the floating lens"
-                android:textSize="20sp"
-                android:textStyle="bold"
+                android:text="04   Your controls stay visible"
                 android:textColor="@color/onSurface"
-                android:layout_marginTop="8dp" />
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Turn it off in Settings, or revoke the overlay permission in Android Settings at any time."
-                android:textSize="15sp"
+                android:layout_marginTop="5dp"
+                android:text="The floating lens needs Android's Display over other apps permission. Turn it off inside PRISM or revoke the permission in Android Settings."
                 android:textColor="@color/onSurfaceVariant"
-                android:layout_marginTop="8dp" />
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btnGetStarted"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="Get started"
+            android:layout_height="58dp"
+            android:background="@drawable/bg_prism_primary"
+            android:text="Get started  →"
+            android:textAllCaps="false"
             android:textColor="@color/onPrimary"
-            android:backgroundTint="@color/primary" />
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnSkip"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="Skip &amp; review later"
+            android:layout_height="50dp"
+            android:layout_marginTop="7dp"
+            android:background="@android:color/transparent"
+            android:text="Skip for now"
+            android:textAllCaps="false"
             android:textColor="@color/onSurfaceVariant"
-            android:backgroundTint="@android:color/transparent"
-            android:layout_marginTop="12dp" />
-
+            android:textSize="14sp" />
     </LinearLayout>
 </ScrollView>
