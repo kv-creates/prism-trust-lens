@@ -382,6 +382,7 @@ class FloatingLensService : Service() {
             setPadding(0, 0, 0, dp(10))
         })
 
+        addAction(panel, "Inspect current screen", "Capture visible apps with your permission", MainActivity.ACTION_SCREEN, "▣", Color.rgb(103, 232, 249))
         addAction(panel, "Paste or type text", "Inspect a message or selected text", MainActivity.ACTION_TEXT, "Aa", Color.rgb(103, 232, 249))
         addAction(panel, "Choose image or screenshot", "Read visible text with on-device OCR", MainActivity.ACTION_IMAGE, "▧", Color.rgb(167, 139, 250))
         addAction(panel, "Open PRISM", "History, privacy and scan controls", MainActivity.ACTION_HOME, "⌂", Color.rgb(110, 231, 183))
