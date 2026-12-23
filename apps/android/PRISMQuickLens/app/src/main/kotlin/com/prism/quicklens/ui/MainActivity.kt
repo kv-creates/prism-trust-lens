@@ -54,6 +54,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_LAUNCH_ACTION = "com.prism.quicklens.extra.LAUNCH_ACTION"
+        const val ACTION_TEXT = "TEXT"
+        const val ACTION_IMAGE = "IMAGE"
+        const val ACTION_HOME = "HOME"
+    }
+
     private val coroutineScope = CoroutineScope(Job() + Dispatchers.Main)
     private lateinit var container: ViewGroup
 
@@ -85,12 +92,33 @@ class MainActivity : AppCompatActivity() {
 
         container = findViewById(R.id.container)
 
-        // Handle share intent if app was launched via share
-        handleShareIntent(intent)
+        // Route explicit overlay actions, selected-text actions and share intents.
+        if (!handleLaunchAction(intent)) {
+            handleShareIntent(intent)
+            if (intent.action != Intent.ACTION_SEND &&
+                intent.action != Intent.ACTION_SEND_MULTIPLE &&
+                intent.action != Intent.ACTION_PROCESS_TEXT) {
+                showOnboarding()
+            }
+        }
+    }
 
-        // Show onboarding first (only if not coming from share with content)
-        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) {
-            showOnboarding()
+    private fun handleLaunchAction(intent: Intent): Boolean {
+        return when (intent.getStringExtra(EXTRA_LAUNCH_ACTION)) {
+            ACTION_TEXT -> {
+                showOcrPreview("")
+                true
+            }
+            ACTION_IMAGE -> {
+                showContentSelection()
+                pickImageLegacyLauncher.launch("image/*")
+                true
+            }
+            ACTION_HOME -> {
+                showHome()
+                true
+            }
+            else -> false
         }
     }
 
@@ -98,9 +126,15 @@ class MainActivity : AppCompatActivity() {
         val action = intent.action
         val type = intent.type
 
+        if (action == Intent.ACTION_PROCESS_TEXT) {
+            val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
+            showOcrPreview(selected)
+            return
+        }
+
         if (action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE) {
             if ("text/plain" == type) {
-                intent.getStringExtra(Intent.EXTRA_TEXT)?.let { text ->
+                intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.let { text ->
                     if (text.isNotBlank()) {
                         showOcrPreview(text)
                         return
@@ -108,7 +142,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             if (type?.startsWith("image/") == true) {
-                intent.data?.let { uri ->
+                val sharedUri = if (action == Intent.ACTION_SEND_MULTIPLE) {
+                    intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.firstOrNull()
+                } else {
+                    intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                } ?: intent.data
+                sharedUri?.let { uri ->
                     currentImageUri = uri
                     showImagePreviewWithUri(uri)
                     return
@@ -307,8 +346,11 @@ class MainActivity : AppCompatActivity() {
             pickImageLegacyLauncher.launch("image/*")
         }
         btnShare.setOnClickListener {
-            // Share intent is handled via intent filter in MainActivity
-            showContentSelection()
+            Toast.makeText(
+                this,
+                "Open the source app, select Share, then choose PRISM QuickLens.",
+                Toast.LENGTH_LONG
+            ).show()
         }
         btnScreenshot.setOnClickListener {
             pickImageLegacyLauncher.launch("image/*")
@@ -659,7 +701,9 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleShareIntent(intent)
+        if (!handleLaunchAction(intent)) {
+            handleShareIntent(intent)
+        }
     }
 
     override fun onDestroy() {
