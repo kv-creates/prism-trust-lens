@@ -19,12 +19,16 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.prism.quicklens.R
 import com.prism.quicklens.database.AppDatabase
 import com.prism.quicklens.di.AppModule
@@ -46,6 +50,7 @@ import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : AppCompatActivity() {
 
@@ -55,6 +60,8 @@ class MainActivity : AppCompatActivity() {
     private var currentScanResult: ScanResult? = null
     private var currentImageUri: Uri? = null
     private var currentImageFile: File? = null
+    private var ocrRequestToken: Int = 0
+    private var activeOcrClose: (() -> Unit)? = null
 
     // Legacy fallback for all Android versions
     private val pickImageLegacyLauncher = registerForActivityResult(
@@ -171,48 +178,76 @@ class MainActivity : AppCompatActivity() {
         container.removeAllViews()
         container.addView(view)
 
+        // Cancel and release any previous recognition request before starting another.
+        ocrRequestToken += 1
+        val requestToken = ocrRequestToken
+        activeOcrClose?.invoke()
+        activeOcrClose = null
+
         val btnCancel = view.findViewById<Button>(R.id.btnCancelScan)
-        btnCancel.setOnClickListener { showImagePreviewWithUri(imageUri) }
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val closed = AtomicBoolean(false)
 
-        coroutineScope.launch(Dispatchers.IO) {
-            try {
-                // Load bitmap from URI for OCR processing
-                val inputStream: InputStream = contentResolver.openInputStream(imageUri)!!
-                val bitmap = BitmapFactory.decodeStream(inputStream)
-                inputStream.close()
+        fun closeRecognizer() {
+            if (closed.compareAndSet(false, true)) {
+                recognizer.close()
+            }
+        }
 
-                if (bitmap == null) {
-                    withContext(Dispatchers.Main) {
-                        showOcrPreview("")
+        activeOcrClose = { closeRecognizer() }
+        btnCancel.setOnClickListener {
+            ocrRequestToken += 1
+            closeRecognizer()
+            activeOcrClose = null
+            showImagePreviewWithUri(imageUri)
+        }
+
+        try {
+            // ML Kit's bundled Latin model is packaged in the APK and runs on-device.
+            val inputImage = InputImage.fromFilePath(applicationContext, imageUri)
+            recognizer.process(inputImage)
+                .addOnSuccessListener { visionText ->
+                    closeRecognizer()
+                    if (requestToken != ocrRequestToken || isFinishing || isDestroyed) {
+                        return@addOnSuccessListener
                     }
-                    return@launch
-                }
+                    activeOcrClose = null
 
-                // TODO: Integrate ML Kit Text Recognition here
-                // ML Kit dependency: com.google.mlkit:text-recognition:16.0.1 is declared in build.gradle.kts
-                // However, the TextRecognition API in version 16.0.1 does not expose
-                // TextRecognizerOptions or a no-argument getClient() that compiles.
-                // To integrate real OCR:
-                // 1. Update ML Kit dependency to a version with TextRecognizerOptions
-                // 2. Use: val inputImage = InputImage.fromFilePath(context, imageUri)
-                // 3. Use: val recognizer = TextRecognition.getClient(options)
-                // 4. Use: recognizer.process(inputImage) with addOnSuccessListener/addOnFailureListener
-                // 5. Call recognizer.close() after completion
-                //
-                // For now, simulated text is shown as a placeholder.
-                val extractedText = "Sample extracted text from image (${bitmap.width}x${bitmap.height}). " +
-                    "ML Kit Text Recognition integration pending - " +
-                    "dependency com.google.mlkit:text-recognition:16.0.1 is declared " +
-                    "but TextRecognizerOptions API is not available in this version. " +
-                    "Replace this placeholder with real OCR output."
-
-                withContext(Dispatchers.Main) {
-                    showOcrPreview(extractedText)
+                    val extractedText = visionText.text.trim()
+                    if (extractedText.isEmpty()) {
+                        Toast.makeText(
+                            this,
+                            "No readable text detected. You can enter text manually.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        showOcrPreview("")
+                    } else {
+                        showOcrPreview(extractedText)
+                    }
                 }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    showOcrPreview("")
+                .addOnFailureListener { error ->
+                    closeRecognizer()
+                    if (requestToken != ocrRequestToken || isFinishing || isDestroyed) {
+                        return@addOnFailureListener
+                    }
+                    activeOcrClose = null
+                    Toast.makeText(
+                        this,
+                        "OCR failed: ${error.localizedMessage ?: "Please try another image."}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    showImagePreviewWithUri(imageUri)
                 }
+        } catch (error: Exception) {
+            closeRecognizer()
+            if (requestToken == ocrRequestToken && !isFinishing && !isDestroyed) {
+                activeOcrClose = null
+                Toast.makeText(
+                    this,
+                    "Could not read this image: ${error.localizedMessage ?: "Please choose it again."}",
+                    Toast.LENGTH_LONG
+                ).show()
+                showImagePreviewWithUri(imageUri)
             }
         }
     }
@@ -625,6 +660,13 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
+    }
+
+    override fun onDestroy() {
+        ocrRequestToken += 1
+        activeOcrClose?.invoke()
+        activeOcrClose = null
+        super.onDestroy()
     }
 
     private fun createImageFile(): File? {
