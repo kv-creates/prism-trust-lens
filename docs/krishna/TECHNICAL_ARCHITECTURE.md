@@ -10,7 +10,7 @@ PRISM is an Android-first, user-controlled trust lens. The current proof of conc
 2. **OCR layer:** bundled ML Kit Latin text recognition for user-selected images.
 3. **Offline model:** exported TF-IDF + Logistic Regression English scam/manipulation classifier.
 4. **Result layer:** Trust Card with independent scam-risk, media-authenticity, claim-credibility and provenance fields.
-5. **Local data:** Room scan history and SharedPreferences-backed settings.
+5. **Local data:** Room scan history and Jetpack Preferences DataStore settings.
 6. **Backend boundary:** FastAPI scaffold plus JSON API contract. The Android UI does not yet call the service; the service returns UNVERIFIED until a provider is connected.
 
 ## Responsibility split
