@@ -48,7 +48,7 @@
 
 **The gap PRISM fills:**
 - Contextual trust engine — four separate dimensions, never one score.
-- Multilingual: English, Hindi, Marathi.
+- Multilingual roadmap: English, Hindi, Marathi; the current model is English-only and Hindi/Marathi performance is not validated.
 - Offline by default; online deep verification opt-in.
 - Floating lens for in-context checking.
 
@@ -93,7 +93,7 @@
 3. Content selection (text, image, share, screenshot, capture).
 4. Scanning experience (stages: identification, language, metadata, scam signals, forensics, online).
 5. Trust Card (result state, 4 dimensions, evidence, actions).
-6. Settings & privacy (offline/online, lens, permissions, history, delete, language).
+6. Settings & privacy (offline/online preference, lens, permissions, history, delete, language roadmap).
 
 **Visual:** 01-onboarding.svg, 02-floating-lens.svg, 03-content-selection.svg, 04-trust-card.svg, 05-privacy-settings.svg.
 
@@ -140,7 +140,7 @@
 - Citizen awareness through plain-language Trust Cards.
 - Multilingual verification (EN/HI/MR).
 
-**Fairness:** English, Hindi, Marathi results tested separately; error rates compared (scores blank pending Parth).
+**Fairness:** Fairness protocol prepared; no English/Hindi/Marathi fairness result is claimed yet. Current model is English-only.
 
 **Explainability:** Evidence-based reason codes. Does not claim SHAP explains every LLM output.
 
@@ -154,9 +154,9 @@
 
 ## Slide 10 — Prototype roadmap & feasibility
 
-**Phase 1 (now):** Documentation, mockups, architecture, API contract, mock adapter. (This deck.)
+**Phase 1 (now):** Android proof of concept, floating contextual lens, selected-text/share/image entry points, offline English text-risk model, API scaffold, architecture and evaluation protocol.
 
-**Phase 2 (36-hour hackathon):** Build Android app — floating lens, 6 screens, mock engine integration, demo Trust Card.
+**Phase 2 (36-hour hackathon):** Validate on devices, refine Android flows, connect a reviewed evidence provider, add test coverage and measure fairness before expanding claims.
 
 **Future:** Parth's real engines, online verification, video/voice forensics, expanded languages.
 
@@ -190,7 +190,7 @@
 
 **Conclusion:** PRISM is a privacy-first, offline-capable, multilingual contextual trust engine for citizens — technically defensible for Phase 1, buildable by two people in Phase 2.
 
-**Next:** Build Android MVP in Phase 2 with mock adapter, then integrate Parth's engines.
+**Next:** Validate the Android MVP, integrate Parth's trusted-source provider, and publish measured fairness and red-team results.
 
 ---
 
