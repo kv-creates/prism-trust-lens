@@ -44,6 +44,20 @@
             android:lineSpacingExtra="3dp" />
 
         <Button
+            android:id="@+id/btnInspectScreen"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_prism_primary"
+            android:gravity="center_vertical"
+            android:paddingStart="17dp"
+            android:text="▣    Inspect current screen"
+            android:textAllCaps="false"
+            android:textColor="@color/onPrimary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
             android:id="@+id/btnSelectText"
             android:layout_width="match_parent"
             android:layout_height="72dp"
