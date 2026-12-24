@@ -65,6 +65,14 @@ jobs:
         working-directory: apps/android/PRISMQuickLens
         run: gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug --stacktrace
 
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRISM-QuickLens-debug
+          path: apps/android/PRISMQuickLens/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Verify native model inference on Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
@@ -74,14 +82,6 @@ jobs:
           profile: pixel_6
           working-directory: apps/android/PRISMQuickLens
           script: gradle --no-daemon connectedDebugAndroidTest --stacktrace
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: PRISM-QuickLens-debug
-          path: apps/android/PRISMQuickLens/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
 
   backend:
     name: Test retained API prototype (not packaged in Android)
