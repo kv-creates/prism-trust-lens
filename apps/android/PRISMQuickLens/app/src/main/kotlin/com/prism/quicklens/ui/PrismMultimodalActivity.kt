@@ -429,6 +429,15 @@ class PrismMultimodalActivity : AppCompatActivity() {
                     if (detail.isNotBlank()) append("\n• ").append(detail)
                 }
             }
+            if (provenanceRuns != null && provenanceRuns.length() > 0) {
+                append("\nEvidence adapters:")
+                for (i in 0 until minOf(provenanceRuns.length(), 5)) {
+                    val item = provenanceRuns.optJSONObject(i) ?: continue
+                    val name = item.optString("adapter")
+                    val state = item.optString("status", item.optString("outcome"))
+                    if (name.isNotBlank()) append("\n- ").append(name).append(" : ").append(state)
+                }
+            }
             if (knownCopies != null) {
                 append("\nKnown-copy matches: ")
                     .append(knownCopies.optInt("exact"))
