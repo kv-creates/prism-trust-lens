@@ -419,7 +419,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
                 }
             }
             append("\n\nPROVENANCE & SOURCE CLUES")
-            append(provenance.optString("summary", provenance.optString("label", provenance.optString("status", "Not checked"))))
+            append(provenance.optString("public_headline", provenance.optString("summary", provenance.optString("label", provenance.optString("status", "Not checked")))))
             val caseUrl = provenance.optString("case_url")
             if (caseUrl.isNotBlank()) append("\nEvidence record: ").append(caseUrl)
             if (provenanceEvidence != null && provenanceEvidence.length() > 0) {
