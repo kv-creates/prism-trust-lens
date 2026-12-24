@@ -35,6 +35,11 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "visual_web_search": "configured" if visual_search_client.configured else "not_configured",
         "specialist_media_detection": "configured" if sightengine_client.configured else "not_configured",
+        "local_ai_image_model": {
+            "provider": "Imager-1-Pro",
+            "weights": "bundled in Cloud Run deployment image",
+            "loaded": "lazy-on-first-scan",
+        },
     }
 
 
@@ -50,6 +55,14 @@ async def capabilities() -> dict[str, Any]:
             "face_swap": "optional_sightengine_provider",
             "audio": "not_enabled",
             "user_media_training": False,
+        },
+        "local_ai_image_detector": {
+            "provider": "Imager-1-Pro",
+            "model_id": "Imagers/imager-1-pro",
+            "weights_license": "Apache-2.0",
+            "training_data": "Defactify (authentic and AI-generated image examples)",
+            "runtime": "local inference in PRISM container; no per-request Gemini/model-provider call",
+            "scope": "AI-generated image detection and sampled-video-frame screening; not face swaps, lip-sync or audio",
         },
         "visual_web_search": visual_search_client.configured,
         "specialist_media_detection": {
