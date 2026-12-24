@@ -66,11 +66,11 @@ class ApiResponseParserTest {
     fun `no match and unavailable remain neutral response states`() {
         val gson = Gson()
         val noMatch = gson.fromJson(
-            """{"claim_check":{"status":"no_match","matches":[],"explanation":"No matching review found."}}""",
+            """{"status":"no_match","matches":[],"explanation":"No matching review found."}""",
             ApiClaimCheck::class.java,
         )
         val unavailable = gson.fromJson(
-            """{"claim_check":{"status":"unavailable","matches":[],"explanation":"Lookup unavailable."}}""",
+            """{"status":"unavailable","matches":[],"explanation":"Lookup unavailable."}""",
             ApiClaimCheck::class.java,
         )
 
