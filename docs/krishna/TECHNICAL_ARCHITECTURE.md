@@ -10,7 +10,7 @@ PRISM is an Android-first contextual trust lens. It uses user-initiated capture 
 2. **Screen context layer:** user-approved Android MediaProjection captures one currently visible frame. The frame is OCR'd on-device and discarded after extraction. The current implementation does not scroll or continuously monitor the source app.
 3. **OCR layer:** bundled ML Kit Latin recognizer for image/screenshot and current-screen text extraction.
 4. **Offline model:** exported TF-IDF + Logistic Regression English scam/manipulation signal classifier. It always runs locally.
-5. **Optional evidence layer:** if the user enables lookup and the build has a configured API URL, Android sends up to 5,000 characters of reviewed text to Paarth's FastAPI \`POST /v1/analyze\` endpoint.
+5. **Optional evidence layer:** if the user enables lookup and the build has a configured API URL, Android sends up to 5,000 characters of reviewed text to Paarth's FastAPI `POST /v1/analyze` endpoint.
 6. **Backend evidence provider:** FastAPI optionally queries Google Fact Check Tools and returns published review references, publisher ratings, and explicit no-match/unavailable states. It does not independently classify truth or media authenticity.
 7. **Result layer:** Trust Card preserves independent scam-risk, claim-check, media-authenticity and provenance dimensions.
 8. **Local data:** Room scan history and Jetpack Preferences DataStore settings.
@@ -59,11 +59,11 @@ A LOW_RISK output does not imply safety. A MEDIUM_RISK output does not imply the
 
 ## API contract
 
-The shared contract is documented in \`docs/API_CONTRACT.md\`.
+The shared contract is documented in `docs/API_CONTRACT.md`.
 
-- \`GET /health\`: confirms API process availability.
-- \`POST /v1/analyze\`: accepts selected text, language, mode, scan ID and local model risk.
-- Android's API URL is blank by default. It is compiled using Gradle property \`PRISM_API_BASE_URL\`.
+- `GET /health`: confirms API process availability.
+- `POST /v1/analyze`: accepts selected text, language, mode, scan ID and local model risk.
+- Android's API URL is blank by default. It is compiled using Gradle property `PRISM_API_BASE_URL`.
 - Online lookup is user opt-in and does not run when the build has no configured endpoint.
 - The backend preserves client risk and adds published fact-check matches or explicit no-match/unavailable states.
 - No-match, provider-unavailable and network-error states never become a truth verdict.
