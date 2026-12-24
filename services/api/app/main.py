@@ -18,6 +18,7 @@ from .forensics.sightengine import SightengineClient, SightengineUnavailable
 from .forensics.provenance import IsGenAIClient, ProvenanceUnavailable
 from .forensics.news_search import GDELTSearch, GDELTUnavailable
 from .forensics.local_imager import LocalDetectorUnavailable, local_imager_detector
+from .forensics.gpttrace_video import GptTraceUnavailable, gpttrace_video_detector
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("prism.api")
@@ -40,6 +41,11 @@ async def health() -> dict[str, Any]:
             "weights": "bundled in Cloud Run deployment image",
             "loaded": "lazy-on-first-scan",
         },
+        "local_ai_video_model": {
+            "provider": "GPTTrace v8",
+            "weights": "bundled in Cloud Run deployment image",
+            "loaded": "lazy-on-first-scan",
+        },
     }
 
 
@@ -51,7 +57,7 @@ async def capabilities() -> dict[str, Any]:
         "published_fact_checks": "optional_provider_lookup",
         "media_forensics": {
             "image": "local_imager_1_pro",
-            "video": "local_imager_1_pro_on_six_sampled_frames",
+            "video": "gpttrace_v8_temporal_plus_imager_frame_signals",
             "face_swap": "optional_sightengine_provider",
             "audio": "not_enabled",
             "user_media_training": False,
@@ -63,6 +69,15 @@ async def capabilities() -> dict[str, Any]:
             "training_data": "Defactify (authentic and AI-generated image examples)",
             "runtime": "local inference in PRISM container; no per-request Gemini/model-provider call",
             "scope": "AI-generated image detection and sampled-video-frame screening; not face swaps, lip-sync or audio",
+        },
+        "local_ai_video_detector": {
+            "provider": "GPTTrace AI-video detector v8",
+            "model_id": "nakas/gpttrace-video-v8",
+            "weights_license": "CC BY-SA 4.0",
+            "training_data": "Real and generated video from publisher-listed commercially permitted datasets; attribution bundled with weights",
+            "runtime": "Local ONNX inference; 16-frame temporal model",
+            "scope": "Fully AI-generated video detection; not classic face swaps, voice cloning or lip-sync",
+            "cpu_note": "Publisher reports about 55 seconds per clip on CPU",
         },
         "visual_web_search": visual_search_client.configured,
         "specialist_media_detection": {
@@ -223,7 +238,38 @@ async def automatic_media_scan(
         except (SightengineUnavailable, ValueError) as exc:
             scan["detector"] = {"status": "unavailable", "provider": "Sightengine", "message": str(exc)}
 
-    # Local open-weight model is the default path and requires no Gemini/API key.
+    if modality == "video":
+        try:
+            video_result = await asyncio.to_thread(
+                gpttrace_video_detector.analyze_video_bytes, data, settings.max_video_seconds
+            )
+            scan["video_ai_detector"] = video_result
+            scan["signals"].append({
+                "type": "Fully AI-generated video signal",
+                "source": "Local GPTTrace v8",
+                "primary_logit": video_result["primary_logit"],
+                "served_threshold": video_result["served_threshold"],
+                "balanced_threshold": video_result["balanced_threshold"],
+                "flagged_at_served_threshold": video_result["ai_at_served"],
+                "flagged_at_balanced_threshold": video_result["ai_at_balanced"],
+                "score_is_probability": False,
+            })
+            if video_result["ai_at_served"]:
+                scan["limitations"].append(
+                    "GPTTrace crossed its conservative product threshold. The model itself reports false alarms on some polished stock footage."
+                )
+            elif video_result["ai_at_balanced"]:
+                scan["limitations"].append(
+                    "GPTTrace crossed its balanced threshold but not its conservative product threshold; this is a review signal, not proof."
+                )
+        except (GptTraceUnavailable, ValueError) as exc:
+            scan["video_ai_detector"] = {
+                "status": "unavailable",
+                "provider": "Local GPTTrace v8",
+                "message": str(exc),
+            }
+
+    # Local open-weight image detector is the default image path and a secondary video-frame signal.
     try:
         if modality == "image":
             local_result = await asyncio.to_thread(local_imager_detector.analyze_images, [data])
@@ -232,7 +278,7 @@ async def automatic_media_scan(
             local_result = await asyncio.to_thread(local_imager_detector.analyze_images, [frame_bytes for _, frame_bytes in local_frames])
             local_result["sampled_keyframe_indices"] = [index for index, _ in local_frames]
         scan["local_detector"] = local_result
-        if specialist is None:
+        if modality == "image" and specialist is None:
             specialist = local_result
             scan["detector"] = local_result
         local_score = local_result.get("ai_generated_score")
@@ -240,7 +286,7 @@ async def automatic_media_scan(
             scan["signals"].append({"type": "AI-generated image/frame indicators", "score": local_score, "source": "Local Imager-1-Pro"})
     except (LocalDetectorUnavailable, ValueError) as exc:
         scan["local_detector"] = {"status": "unavailable", "provider": "Local Imager-1-Pro", "message": str(exc)}
-        if specialist is None:
+        if modality == "image" and specialist is None:
             scan["detector"] = {"status": "unavailable", "provider": "Local Imager-1-Pro", "message": "No specialist provider result and the local model could not run."}
 
     if modality == "image" and mime_type in {"image/jpeg", "image/png", "image/webp", "image/avif", "image/tiff"}:
@@ -302,33 +348,49 @@ async def automatic_media_scan(
         scan["public_news"] = {"status": "skipped", "reason": "No readable claim text was extracted from the selected media.", "articles": []}
         scan["published_fact_checks"] = {"status": "skipped", "matches": []}
 
-    scores = []
-    for model_result in (specialist, scan.get("local_detector")):
+    probability_like_scores = []
+    model_results = [specialist]
+    local_result = scan.get("local_detector")
+    if isinstance(local_result, dict) and local_result is not specialist:
+        model_results.append(local_result)
+    for model_result in model_results:
         if not isinstance(model_result, dict):
             continue
         for key in ("ai_generated_score", "deepfake_score"):
             value = model_result.get(key)
             if isinstance(value, (float, int)):
-                scores.append(float(value))
-    if scores:
-        maximum = max(scores)
-        if maximum >= 0.75:
-            scan["risk_level"] = "HIGH"
-            scan["verdict"] = "STRONG MANIPULATION INDICATORS"
-        elif maximum >= 0.50:
-            scan["risk_level"] = "ELEVATED"
-            scan["verdict"] = "POTENTIAL MANIPULATION — REVIEW"
-        else:
-            scan["risk_level"] = "NO_STRONG_INDICATORS"
-            scan["verdict"] = "NO STRONG INDICATORS FROM THE CONFIGURED MODEL"
-        scan["limitations"].append("Provider scores are model outputs, not calibrated probabilities of truth or fraud.")
+                probability_like_scores.append(float(value))
+
+    video_ai = scan.get("video_ai_detector")
+    gpttrace_completed = isinstance(video_ai, dict) and video_ai.get("status") == "completed"
+    gpttrace_served = bool(video_ai.get("ai_at_served")) if gpttrace_completed else False
+    gpttrace_balanced = bool(video_ai.get("ai_at_balanced")) if gpttrace_completed else False
+    high_probability_signal = any(value >= 0.75 for value in probability_like_scores)
+    review_probability_signal = any(value >= 0.50 for value in probability_like_scores)
+
+    if high_probability_signal or gpttrace_served:
+        scan["risk_level"] = "HIGH"
+        scan["verdict"] = (
+            "STRONG AI-GENERATION OR MANIPULATION INDICATORS"
+            if modality == "image"
+            else "STRONG AI-VIDEO OR MANIPULATION INDICATORS"
+        )
+    elif review_probability_signal or gpttrace_balanced:
+        scan["risk_level"] = "ELEVATED"
+        scan["verdict"] = "POTENTIAL MANIPULATION — REVIEW"
+    elif probability_like_scores or gpttrace_completed:
+        scan["risk_level"] = "NO_STRONG_INDICATORS"
+        scan["verdict"] = "NO STRONG INDICATORS FROM THE MODELS THAT RAN"
     else:
         scan["risk_level"] = "INCONCLUSIVE"
         scan["verdict"] = "AUTHENTICITY NOT DETERMINED"
-        scan["limitations"].append("No specialist AI/deepfake score was returned. PRISM does not substitute provenance metadata or vision reasoning for a detector.")
+        scan["limitations"].append("No working AI-generation or deepfake model returned a result. Provenance and news evidence cannot substitute for a media detector.")
 
+    if probability_like_scores:
+        scan["limitations"].append("Sightengine and Imager scores are model outputs, not calibrated probabilities that a claim is true or fraudulent.")
     if modality == "video":
-        scan["limitations"].append("The video model analyses visual frames; this result does not assess the audio track or lip-sync unless a dedicated audio/lip-sync model is configured.")
+        scan["limitations"].append("GPTTrace targets fully AI-generated video, not classic face swaps or face reenactment (its published FaceForensics++ result is near chance). Audio, voice cloning and lip-sync were not assessed.")
+        scan["limitations"].append("GPTTrace can flag some polished stock footage; review the source and context before treating a flagged video as synthetic.")
     scan["privacy"] = {
         "processed_after_explicit_consent": True,
         "raw_media_retained_by_prism": False,
