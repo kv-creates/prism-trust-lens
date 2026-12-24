@@ -171,7 +171,7 @@ class GptTraceVideoDetector:
             for frame in frames
         ])
 
-    def _sample(self, path: str) -> tuple[np.ndarray, dict[str, Any]]:
+    def _sample(self, path: str, max_seconds: int) -> tuple[np.ndarray, dict[str, Any]]:
         self._load()
         cfg = self._config or {}
         resolution = int(cfg.get("res", 448))
@@ -182,7 +182,7 @@ class GptTraceVideoDetector:
         if width <= 0 or height <= 0:
             raise ValueError("This video has no readable video stream.")
         fps = fps or float(cfg.get("fps", 8.0))
-        effective_duration = min(duration or (total_frames / fps), float(self.max_seconds))
+        effective_duration = min(duration or (total_frames / fps), float(max_seconds))
         native_start = 0.5 * max(0.0, effective_duration - native_frames / fps - 0.1)
         sampled_count = total_frames - native_frames
         sampled_start = 0.5 * max(0.0, effective_duration - sampled_count / sampled_fps)
@@ -220,15 +220,13 @@ class GptTraceVideoDetector:
         if not data:
             raise ValueError("The selected video is empty.")
         self._load()
-        old_limit = self.max_seconds
-        if max_seconds is not None:
-            self.max_seconds = max(1, int(max_seconds))
+        scan_window = max(1, int(max_seconds)) if max_seconds is not None else self.max_seconds
         temp_path = None
         try:
             with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as handle:
                 handle.write(data)
                 temp_path = handle.name
-            frame_tensor, frame_info = self._sample(temp_path)
+            frame_tensor, frame_info = self._sample(temp_path, scan_window)
             output = self._session.run(None, {"frames": frame_tensor[None, ...]})
             if len(output) < 2:
                 raise GptTraceUnavailable("GPTTrace ONNX returned an unexpected output schema.")
@@ -270,7 +268,6 @@ class GptTraceVideoDetector:
         except Exception as exc:
             raise GptTraceUnavailable("GPTTrace video inference failed.") from exc
         finally:
-            self.max_seconds = old_limit
             if temp_path:
                 try:
                     os.unlink(temp_path)
