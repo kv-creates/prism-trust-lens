@@ -393,6 +393,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         val factChecks = json.optJSONObject("published_fact_checks") ?: JSONObject()
         val videoAi = json.optJSONObject("video_ai_detector") ?: JSONObject()
         val provenanceEvidence = provenance.optJSONArray("evidence")
+        val provenanceRuns = provenance.optJSONArray("adapter_runs")
         val knownCopies = provenance.optJSONObject("known_copy_matches")
         val visualResults = matches.optJSONArray("results")
         return buildString {
