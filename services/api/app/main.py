@@ -3,12 +3,15 @@ import io
 import logging
 import os
 import tempfile
+import time
+from collections import defaultdict, deque
+from threading import Lock
 from typing import Any
 
 import cv2
 import numpy as np
 from PIL import Image
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 
 from .config import settings
 from .factcheck import FactCheckUnavailable, GoogleFactCheckClient
@@ -28,6 +31,10 @@ visual_search_client = CloudVisionWebSearch(settings.vision_api_key, settings.vi
 sightengine_client = SightengineClient(settings.sightengine_api_user, settings.sightengine_api_secret, settings.sightengine_timeout_seconds)
 provenance_client = IsGenAIClient()
 gdelt_search = GDELTSearch()
+_scan_hits: dict[str, deque[float]] = defaultdict(deque)
+_scan_rate_lock = Lock()
+_SCAN_REQUESTS_PER_MINUTE = 8
+_SCAN_RATE_WINDOW_SECONDS = 60.0
 
 
 @app.get("/health")
@@ -97,6 +104,23 @@ async def capabilities() -> dict[str, Any]:
         },
     }
 
+
+def _enforce_scan_rate_limit(request: Request) -> None:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    remote_ip = forwarded.split(",")[-1].strip() if forwarded else ""
+    client_ip = remote_ip or (request.client.host if request.client else "unknown")
+    now = time.monotonic()
+    with _scan_rate_lock:
+        hits = _scan_hits[client_ip]
+        while hits and now - hits[0] >= _SCAN_RATE_WINDOW_SECONDS:
+            hits.popleft()
+        if len(hits) >= _SCAN_REQUESTS_PER_MINUTE:
+            raise HTTPException(
+                status_code=429,
+                detail="PRISM scan rate limit reached. Wait a minute before scanning more media.",
+                headers={"Retry-After": "60"},
+            )
+        hits.append(now)
 
 async def _read_upload(file: UploadFile) -> bytes:
     data = await file.read(settings.max_media_bytes + 1)
@@ -191,6 +215,7 @@ async def visual_search(
 
 @app.post("/v1/scan/{modality}")
 async def automatic_media_scan(
+    request: Request,
     modality: str,
     file: UploadFile = File(...),
     consent: bool = Form(False),
@@ -201,6 +226,7 @@ async def automatic_media_scan(
         raise HTTPException(status_code=404, detail="Automatic media scanning supports image and video.")
     if not consent:
         raise HTTPException(status_code=403, detail="Explicit consent is required before online media analysis.")
+    _enforce_scan_rate_limit(request)
     data = await _read_upload(file)
     mime_type = (file.content_type or "application/octet-stream").split(";")[0].strip().lower()
     filename = file.filename or ("selected-image.jpg" if modality == "image" else "selected-video.mp4")
