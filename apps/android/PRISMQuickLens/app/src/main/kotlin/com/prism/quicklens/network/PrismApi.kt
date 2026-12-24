@@ -77,7 +77,8 @@ class RealPrismApi(private val baseUrl: String) : PrismApi {
     private val gson = Gson()
 
     override suspend fun analyzeText(localResult: ScanResult, text: String): ScanResult {
-        val submittedText = text.trim().take(MAX_QUERY_CHARACTERS)
+        val trimmedText = text.trim()
+        val submittedText = trimmedText.take(MAX_QUERY_CHARACTERS)
         if (submittedText.isBlank()) return localResult
 
         val request = AnalyzeRequest(
@@ -96,7 +97,7 @@ class RealPrismApi(private val baseUrl: String) : PrismApi {
             ),
         )
         val response = postAnalyze(request)
-        return response.applyTo(localResult, text.length > submittedText.length)
+        return response.applyTo(localResult, trimmedText.length > MAX_QUERY_CHARACTERS)
     }
 
     private suspend fun postAnalyze(request: AnalyzeRequest): AnalyzeResponse {
@@ -144,12 +145,7 @@ object ApiClient {
 }
 
 private fun AnalyzeResponse.applyTo(local: ScanResult, queryTruncated: Boolean): ScanResult {
-    val claimStatus = when (claim_check.status) {
-        "matched" -> ClaimVerificationStatus.MATCHES_FOUND
-        "no_match" -> ClaimVerificationStatus.NO_MATCH
-        "unavailable" -> ClaimVerificationStatus.UNAVAILABLE
-        else -> ClaimVerificationStatus.NOT_CHECKED
-    }
+    val claimStatus = mapClaimCheckStatus(claim_check.status)
 
     val matchEvidence = claim_check.matches.take(5).map { match ->
         buildString {
@@ -183,4 +179,13 @@ private fun AnalyzeResponse.applyTo(local: ScanResult, queryTruncated: Boolean):
         recommendedActions = (local.recommendedActions + recommended_actions).filter { it.isNotBlank() }.distinct(),
         unverifiedItems = (local.unverifiedItems + limitations).filter { it.isNotBlank() }.distinct(),
     )
+}
+
+
+/** Keep provider lookup outcomes distinct from factual truth verdicts. */
+internal fun mapClaimCheckStatus(status: String): ClaimVerificationStatus = when (status) {
+    "matched" -> ClaimVerificationStatus.MATCHES_FOUND
+    "no_match" -> ClaimVerificationStatus.NO_MATCH
+    "unavailable" -> ClaimVerificationStatus.UNAVAILABLE
+    else -> ClaimVerificationStatus.NOT_CHECKED
 }
