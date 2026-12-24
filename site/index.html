@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1018">
+  <meta name="description" content="PRISM QuickLens is an offline-first Android trust lens for selected images, video frames and visible text.">
+  <title>PRISM QuickLens — On-device trust lens</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="PRISM QuickLens home">
+      <span class="brand-mark">P</span><span>PRISM<span class="brand-light"> / QUICKLENS</span></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#architecture">Architecture</a>
+      <a href="#limits">Model limits</a>
+      <a href="./privacy.html">Privacy</a>
+      <a class="nav-cta" href="https://github.com/kv-creates/prism-trust-lens">Source</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> OFFLINE-FIRST ANDROID · TRUSTAI 4.3</div>
+        <h1>Look closer.<br><span>Keep it local.</span></h1>
+        <p class="hero-lead">A one-tap trust lens for media you choose. PRISM screens images, samples video frames and reads visible text directly on your Android device.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="https://github.com/kv-creates/prism-trust-lens">View project <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#architecture">Explore the pipeline <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="privacy-proof">
+          <span>NO CLOUD INFERENCE</span><i></i><span>NO MEDIA UPLOAD</span><i></i><span>NO API KEY</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-label="Illustration of a selected image passing through local screening modules">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="scan-card">
+          <div class="scan-top"><span class="tiny-dot"></span><span>LOCAL SCAN / 001</span><span class="scan-state">ON DEVICE</span></div>
+          <div class="image-block">
+            <div class="image-sun"></div><div class="image-mountain mountain-a"></div><div class="image-mountain mountain-b"></div>
+            <div class="scan-line"></div>
+            <div class="image-tag">SELECTED MEDIA</div>
+          </div>
+          <div class="scan-module"><span class="module-icon">◎</span><div><b>Image model</b><small>Experimental frame signal</small></div><span class="module-status">LOCAL</span></div>
+          <div class="scan-module"><span class="module-icon">Aa</span><div><b>OCR + text risk</b><small>Bundled offline models</small></div><span class="module-status">LOCAL</span></div>
+          <div class="scan-footer"><span>NETWORK</span><strong>DISCONNECTED BY DESIGN</strong></div>
+        </div>
+        <div class="floating-chip chip-top">TFLite <b>·</b> Android</div>
+        <div class="floating-chip chip-bottom">Your media stays here <span>↗</span></div>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="Architecture summary">
+      <div><strong>100%</strong><span>local inference path</span></div>
+      <div><strong>0</strong><span>media uploads by the app</span></div>
+      <div><strong>6</strong><span>maximum sampled video frames</span></div>
+      <div><strong>1 tap</strong><span>no prompt required</span></div>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="section-heading">
+        <div class="eyebrow">01 / THE PIPELINE</div>
+        <h2>Inference happens<br><span>on your phone.</span></h2>
+        <p>PRISM combines independent local signals. The report keeps model output separate from what the app cannot verify.</p>
+      </div>
+      <div class="pipeline">
+        <article class="pipeline-card">
+          <div class="step">01</div><div class="step-icon">▧</div>
+          <h3>Choose content</h3><p>Pick or share an image/video, or approve one Android screen frame.</p>
+          <small>USER-CONTROLLED INPUT</small>
+        </article>
+        <div class="pipeline-arrow">→</div>
+        <article class="pipeline-card featured">
+          <div class="step">02</div><div class="step-icon">◉</div>
+          <h3>Run local models</h3><p>TFLite screens images and sampled frames. Bundled OCR extracts visible text.</p>
+          <small>ON-DEVICE INFERENCE</small>
+        </article>
+        <div class="pipeline-arrow">→</div>
+        <article class="pipeline-card">
+          <div class="step">03</div><div class="step-icon">⌁</div>
+          <h3>Explain signals</h3><p>The English scam model checks wording. Unknowns stay unknown—not “verified”.</p>
+          <small>LOCAL EVIDENCE REPORT</small>
+        </article>
+      </div>
+    </section>
+
+    <section class="split-section">
+      <div class="split-panel">
+        <div class="eyebrow">02 / LOCAL BY DEFAULT</div>
+        <h2>Private by architecture,<br>not by promise.</h2>
+        <ul class="check-list">
+          <li>Android manifest does not request Internet access.</li>
+          <li>Media and OCR text stay on the device.</li>
+          <li>Bundled model weights are packaged into the APK at build time.</li>
+          <li>Screen capture requires Android's system consent.</li>
+        </ul>
+      </div>
+      <div class="code-panel">
+        <div class="code-head"><span>RUNTIME NETWORK POLICY</span><span class="green-indicator">● LOCAL ONLY</span></div>
+        <pre><code>media = user_selected()
+frames = decode_on_device(media)
+
+image_signal = tflite(frames)
+visible_text = bundled_ocr(frames)
+text_risk = offline_scam_model(visible_text)
+
+report = explain(
+  image_signal,
+  text_risk,
+  unknowns=True
+)</code></pre>
+        <div class="code-foot"><span>NO REMOTE INFERENCE ENDPOINT</span><span>PRISM / ANDROID</span></div>
+      </div>
+    </section>
+
+    <section class="section limits" id="limits">
+      <div class="section-heading">
+        <div class="eyebrow">03 / HONEST MODEL BOUNDARIES</div>
+        <h2>A signal is not<br><span>a verdict.</span></h2>
+        <p>PRISM is designed to show uncertainty clearly. Read the model card before interpreting its scores.</p>
+      </div>
+      <div class="limits-grid">
+        <article><span class="limit-number">A</span><h3>Experimental image score</h3><p>The bundled upstream classifier reports about 84% validation accuracy after five epochs and warns of fake-class bias. PRISM has not independently reproduced those metrics.</p></article>
+        <article><span class="limit-number">B</span><h3>Video keyframes only</h3><p>Up to six frames from the first 90 seconds are screened with an image model. This is not a temporal deepfake, face-swap or lip-sync detector.</p></article>
+        <article><span class="limit-number">C</span><h3>Unverified stays unverified</h3><p>A low score does not prove media is genuine. Public provenance, news and fact-check lookups are not part of offline mode.</p></article>
+      </div>
+      <a class="text-link" href="https://github.com/kv-creates/prism-trust-lens/blob/main/docs/MODEL_CARD_ON_DEVICE.md">Read the on-device model card <span>↗</span></a>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand" href="./"><span class="brand-mark">P</span><span>PRISM<span class="brand-light"> / QUICKLENS</span></span></a>
+    <span>Built for TrustAI · HackNova'27</span>
+    <div><a href="./privacy.html">Privacy</a><a href="https://github.com/kv-creates/prism-trust-lens">GitHub</a></div>
+  </footer>
+</body>
+</html>
