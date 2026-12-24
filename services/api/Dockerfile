@@ -16,7 +16,7 @@ COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
 COPY requirements-inference.txt .
-RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchvision==0.21.0 && python -m pip install --no-cache-dir -r requirements-inference.txt
+RUN python -m pip install --no-cache-dir torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu && python -m pip install --no-cache-dir -r requirements-inference.txt
 
 # Download the Apache-2.0 model into the immutable service image.
 RUN python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Imagers/imager-1-pro', local_dir='/opt/models/imager-1-pro')"
