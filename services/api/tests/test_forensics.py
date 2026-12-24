@@ -1,6 +1,7 @@
 import io
 
 from fastapi.testclient import TestClient
+import pytest
 from PIL import Image
 
 import app.main as api
@@ -104,3 +105,84 @@ def test_capabilities_disclose_real_active_pipeline():
     assert payload["media_forensics"]["user_media_training"] is False
     assert payload["local_ai_image_detector"]["weights_license"] == "Apache-2.0"
     assert "cloud_multimodal_understanding" not in payload
+
+@pytest.mark.asyncio
+async def test_sightengine_image_response_parses_documented_type_fields(monkeypatch):
+    from app.forensics.sightengine import SightengineClient
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "status": "success",
+                "request": {"id": "req_image", "operations": 2},
+                "type": {"ai_generated": 0.81, "deepfake": 0.12},
+            }
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, endpoint, data, files):
+            assert endpoint.endswith("/check.json")
+            assert data["models"] == "genai,deepfake"
+            assert files["media"][1] == b"pixels"
+            return FakeResponse()
+
+    import app.forensics.sightengine as sightengine
+    monkeypatch.setattr(sightengine.httpx, "AsyncClient", FakeClient)
+    client = SightengineClient("user", "secret")
+    result = await client.analyze("image", b"pixels", "image.jpg", "image/jpeg")
+    assert result["ai_generated_score"] == 0.81
+    assert result["deepfake_score"] == 0.12
+    assert result["frames_analyzed"] == 1
+
+
+@pytest.mark.asyncio
+async def test_sightengine_video_response_aggregates_frame_scores(monkeypatch):
+    from app.forensics.sightengine import SightengineClient
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "status": "success",
+                "request": {"id": "req_video", "operations": 9},
+                "data": {"frames": [
+                    {"info": {"position": 0}, "type": {"ai_generated": 0.2, "deepfake": 0.1}},
+                    {"info": {"position": 1}, "type": {"ai_generated": 0.7, "deepfake": 0.9}},
+                ]},
+            }
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, endpoint, data, files):
+            assert endpoint.endswith("/video/check-sync.json")
+            return FakeResponse()
+
+    import app.forensics.sightengine as sightengine
+    monkeypatch.setattr(sightengine.httpx, "AsyncClient", FakeClient)
+    client = SightengineClient("user", "secret")
+    result = await client.analyze("video", b"video", "clip.mp4", "video/mp4")
+    assert result["ai_generated_score"] == 0.7
+    assert result["deepfake_score"] == 0.9
+    assert result["frames_analyzed"] == 2
+    assert result["deepfake_frame_scores"] == [0.1, 0.9]
