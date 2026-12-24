@@ -28,7 +28,7 @@ Intended use: one AI-generation signal for an image. Not proof of fraud, truth, 
 
 ### Intended task and limitations
 
-GPTTrace targets fully AI-generated video, including text-to-video and image-to-video. The publisher reports ~2 seconds per clip on GPU and ~55 seconds per clip on CPU for its full 1.3 GB graph. PRISM's default Cloud Run build is CPU-only, so video scans may take tens of seconds.
+GPTTrace targets fully AI-generated video, including text-to-video and image-to-video. The publisher reports ~2 seconds per clip on GPU and ~55 seconds per clip on CPU for its full 1.3 GB graph. The included local launcher installs CPU PyTorch by default, so video scans may take tens of seconds on a CPU.
 
 The publisher explicitly reports near-chance FaceForensics++ face-swap results, weak performance on partial edits, and false alarms on some polished stock footage. It must **not** be described as a universal deepfake or face-swap detector. The current model does not inspect audio, voice cloning or lip-sync.
 
