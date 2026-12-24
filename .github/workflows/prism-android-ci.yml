@@ -65,6 +65,15 @@ jobs:
         working-directory: apps/android/PRISMQuickLens
         run: gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug --stacktrace
 
+      - name: Verify native model inference on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: gradle --no-daemon connectedDebugAndroidTest --stacktrace
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
