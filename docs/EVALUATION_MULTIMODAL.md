@@ -1,6 +1,6 @@
 # Archived evaluation: synthetic-only prototype baseline
 
-<badge>Legacy baseline — not the active production detector</badge>
+**Legacy baseline — not the active production detector.**
 
 This file documents the previous procedural image/video/audio feature model used before PRISM switched to pretrained open-weight image and temporal video models. These metrics are retained for traceability only. They do not describe Imager-1-Pro, GPTTrace v8, Sightengine, or the current API scan path.
 
