@@ -1,29 +1,34 @@
-# PRISM QuickLens model card draft
+# PRISM API prototype — model card draft
+
+**Scope:** separate backend research under services/api/. This document does not describe, or make capability claims about, the current Android APK.
 
 ## System
 
-PRISM QuickLens is an Android-first proof of concept. The backend returns client-provided local risk signals and can add references to published fact-check articles. This service does not itself provide a validated scam classifier.
+The prototype API accepts selected text and media requests. It can preserve client-provided local text-risk signals, retrieve published claim-review references, and orchestrate optional media/provenance/search adapters when the corresponding providers or model files are configured. The service is not integrated into the current Android application and is not represented as a production deployment.
 
 ## Intended use
 
-Decision support for a user reviewing selected text. It is not a fraud determination, a source of legal advice, or a general truth engine.
+Exploratory decision support for a person reviewing selected content. It is not a fraud determination, legal advice, a universal fact-checker, or a general truth engine. No provider result or model score should be treated as proof of authenticity or intent.
 
 ## Data and evaluation
 
-The backend evaluation fixture is synthetic and contains 30 messages across English, Hindi, and Hinglish (10 per language, with 5 scam and 5 benign examples per slice). It is a small, exploratory feasibility holdout with balanced class counts, not representative population data. Model performance is not measured because frozen model predictions have not been supplied. No metrics are claimed. The evaluator supports single-model reports and paired baseline-vs-mitigated (v1/v2) comparison on this same holdout, with `mitigated - baseline` metric deltas, but running it requires real frozen prediction files.
+The checked-in text evaluation fixture is synthetic and contains 30 messages across English, Hindi, and Hinglish (10 per language, with 5 scam and 5 benign examples per slice). It is a small, exploratory feasibility holdout with balanced class counts, not representative population data.
+
+Model performance is not measured because frozen model predictions have not been supplied. No accuracy, precision, recall, F1, false-positive rate, or fairness result is claimed for this holdout. The evaluator supports single-model reports and paired baseline-vs-mitigated comparisons, but requires one frozen prediction per case.
 
 ## Limitations
 
-Fact-check coverage is incomplete. No match means no matching published fact-check was returned, not that a claim is true. Publisher rating language is shown as supplied and is not converted to a universal label. The backend does not assess image/audio/video authenticity. PII redaction is best-effort. Language coverage and sample counts are too small for broad conclusions.
-
-## Explanation comprehension
-
-No volunteer explanation-comprehension check has been run. Whether testers can identify why PRISM warned and choose the safe next step is **not measured**; no score is reported and no test is implied to have taken place.
+- Published fact-check coverage is incomplete. No match means no matching published review was returned, not that the claim is true.
+- Publisher rating language is shown as supplied and is not converted to a universal label.
+- Media-forensics adapters and optional providers are documented separately in [MODEL_CARD_MULTIMODAL.md](../docs/MODEL_CARD_MULTIMODAL.md). They are not part of the Android offline runtime.
+- PII redaction is best-effort and cannot guarantee removal of every identifier.
+- Language coverage and sample counts are too small for broad conclusions.
+- No volunteer explanation-comprehension study has been run; this outcome is not measured.
 
 ## Privacy
 
-The service does not retain submitted text and avoids logging text or credentials. It sends a redacted query to Google Fact Check Tools when online mode is requested and a key is configured. Remote deployment requires HTTPS and operational review.
+The API does not retain submitted text by design and avoids logging raw text or credentials. When online fact-check lookup is requested and configured, a redacted query is sent to Google Fact Check Tools. Media routes require explicit consent fields; depending on the selected route and server configuration, media may be forwarded to a configured third-party provider. Review the API route implementation, provider terms, and [privacy checklist](privacy/privacy_checklist.md) before any deployment.
 
 ## Human action
 
-Users should verify urgent requests using a trusted independent channel and avoid sharing credentials or paying under pressure.
+Users should verify urgent requests through a trusted independent channel and avoid sharing credentials, one-time passwords, identity documents, or money under pressure.

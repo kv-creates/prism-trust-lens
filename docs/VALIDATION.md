@@ -2,26 +2,25 @@
 
 This document records automated build evidence separately from application behaviour, model quality, and release readiness. CI results apply only to the commit and workflow run named in each entry.
 
-## Latest recorded CI snapshot
+## Latest completed checks before final copy/path cleanup
 
-**Revision:** 0589563938c3951cc13fa31b4ca0d601615c1118  
-**Workflow run:** [PRISM QuickLens CI #159](https://github.com/kv-creates/prism-trust-lens/actions/runs/51643586647)  
+**Revision:** 7fb21e328e2ed3b3097c8fb10fdf9b98a6dc510d  
+**Workflow run:** [PRISM QuickLens CI #161](https://github.com/kv-creates/prism-trust-lens/actions/runs/51645788954)  
 **Snapshot:** 25 December 2026 (Asia/Kolkata)
 
-At the time of the repository audit:
-
-| Check | Snapshot result | What the evidence means |
+| Check | Result | Evidence |
 |---|---|---|
-| Android unit tests | Passed | testDebugUnitTest completed successfully. |
+| Android unit tests | Passed | The Gradle task testDebugUnitTest completed successfully. |
 | Android lint | Passed | lintDebug completed successfully. |
 | Android debug APK | Built | assembleDebug completed successfully. |
-| Debug APK artifact upload | Passed | The PRISM-QuickLens-debug artifact was uploaded. |
-| Android emulator instrumentation | In progress | The workflow had not yet completed the model-load/inference instrumentation step. |
-| Retained API prototype tests | Passed | The separate Python API test job completed successfully. |
+| APK artifact upload | Passed | The PRISM-QuickLens-debug artifact was uploaded. |
+| Retained API prototype tests | Passed | The separate Python API test suite completed successfully. |
+| Synthetic holdout evaluator tests | Passed | The Python tests for the relocated tests/evaluation/ evaluator completed successfully. |
+| Android emulator model-load/inference test | Not verified | The emulator step had started but was canceled when the final copy/path correction commit superseded the run. No successful instrumentation result is claimed. |
 
-**Do not describe run #159 as a full emulator/inference pass unless the linked run later shows that step completed successfully.** Check the actual job result before a submission or release that claims emulator validation.
+The follow-up commit changes a privacy-settings label and evaluation documentation paths; the Android inference implementation is unchanged. A new CI run is triggered by that commit. Use the [workflow history](https://github.com/kv-creates/prism-trust-lens/actions/workflows/prism-android-ci.yml) for its current state.
 
-## Previous completed run
+## Previous emulator attempt
 
 [PRISM QuickLens CI #158](https://github.com/kv-creates/prism-trust-lens/actions/runs/51637154780), revision d159e43df69583f67bfe5fd8dca761ab9794e3ac:
 
@@ -31,7 +30,7 @@ At the time of the repository audit:
 
 ## What CI does and does not prove
 
-The passing build steps show that the Android source compiled, the listed unit-test task completed, lint completed, and a debug APK was packaged and uploaded for the recorded revision. The separate Python job shows that the retained API tests completed.
+The passing build steps show that the Android source compiled, the listed unit-test task completed, lint completed, and a debug APK was packaged and uploaded for the recorded revision. The Python jobs show that the separate API suite and synthetic-evaluator unit tests completed.
 
 These results do not establish:
 

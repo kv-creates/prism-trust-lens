@@ -1,10 +1,10 @@
 """Evaluate Krishna-provided blind predictions; never tune on this holdout.
 
 Single-model mode:
-    python tests/parth/evaluate_model.py predictions.csv
+    python tests/evaluation/evaluate_model.py predictions.csv
 
 Paired baseline vs mitigated comparison (same frozen holdout):
-    python tests/parth/evaluate_model.py --baseline v1_predictions.csv --mitigated v2_predictions.csv
+    python tests/evaluation/evaluate_model.py --baseline v1_predictions.csv --mitigated v2_predictions.csv
 """
 import argparse
 import csv

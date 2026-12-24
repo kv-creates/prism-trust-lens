@@ -63,7 +63,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="9dp"
-                android:text="IMAGE SCREENING  ·  Bundled TensorFlow Lite model runs on this phone. Its output is experimental and is not proof that an image is real or fake."
+                android:text="IMAGE / FACE SCREENING  ·  ONNX vision models and bundled ML Kit face detection run on this phone. Model signals are experimental and are not proof that media is real or fake."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp"
                 android:lineSpacingExtra="3dp" />
