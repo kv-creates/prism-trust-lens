@@ -1,6 +1,6 @@
 # PRISM QuickLens — Android proof of concept
 
-Package: \`com.prism.quicklens\`  
+Package: `com.prism.quicklens`  
 Hackathon: HackNova'27 2.0 — TrustAI PS 4.3
 
 ## Current user flow
@@ -22,7 +22,7 @@ Hackathon: HackNova'27 2.0 — TrustAI PS 4.3
 - Manual text input, system image/screenshot picker and camera.
 - Bundled on-device ML Kit Latin OCR for selected images and one consented current-screen frame.
 - Offline TF-IDF + Logistic Regression English scam-risk signal.
-- Optional Android adapter for Paarth's FastAPI \`POST /v1/analyze\` contract.
+- Optional Android adapter for Paarth's FastAPI `POST /v1/analyze` contract.
 - Trust Card with explicit matched / no-match / unavailable / not-checked states.
 - Room scan history and DataStore settings.
 - No AccessibilityService or hidden background screen reading.
@@ -43,36 +43,36 @@ Hackathon: HackNova'27 2.0 — TrustAI PS 4.3
 From this directory:
 
 Windows:
-\`\`\`powershell
+```powershell
 .\gradlew.bat clean testDebugUnitTest lintDebug assembleDebug
-\`\`\`
+```
 
 macOS/Linux:
-\`\`\`bash
+```bash
 ./gradlew clean testDebugUnitTest lintDebug assembleDebug
-\`\`\`
+```
 
 APK:
-\`app/build/outputs/apk/debug/app-debug.apk\`
+`app/build/outputs/apk/debug/app-debug.apk`
 
 ## Optional backend integration
 
 Start the API from the repository root:
 
-\`\`\`bash
+```bash
 cd services/api
 python -m pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000
-\`\`\`
+```
 
 In a second terminal, build the Android app for the emulator:
 
-\`\`\`bash
+```bash
 cd apps/android/PRISMQuickLens
 ./gradlew -PPRISM_API_BASE_URL=http://10.0.2.2:8000 assembleDebug
-\`\`\`
+```
 
-On Windows use \`gradlew.bat\`. For a physical device, use a reachable host LAN address during development. Remote/release endpoints must use HTTPS. The API URL is empty by default; without it the app stays offline-first and the optional setting is disabled.
+On Windows use `gradlew.bat`. For a physical device, use a reachable host LAN address during development. Remote/release endpoints must use HTTPS. The API URL is empty by default; without it the app stays offline-first and the optional setting is disabled.
 
 ## UI notes
 
