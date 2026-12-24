@@ -49,7 +49,9 @@ class OfflineImageDetector(context: Context) : AutoCloseable {
         val input = preprocess(bitmap)
         val output = Array(1) { FloatArray(1) }
         model.run(input, output)
-        val realScore = output[0][0].coerceIn(0f, 1f)
+        val rawScore = output[0][0]
+        require(rawScore.isFinite()) { "The image model returned a non-finite score." }
+        val realScore = rawScore.coerceIn(0f, 1f)
         return (1f - realScore).coerceIn(0f, 1f)
     }
 
