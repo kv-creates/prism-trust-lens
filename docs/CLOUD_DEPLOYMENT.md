@@ -18,7 +18,7 @@ GitHub stores the code and builds the Android package; it is not the always-runn
 1. Create/select a Google Cloud project and attach a billing account.
 2. Enable Cloud Run, Artifact Registry and IAM Credentials APIs.
 3. Create a Workload Identity Pool/provider for GitHub Actions. Restrict its principal mapping to this GitHub repository and branch.
-4. Create a deployment service account and grant the minimum required roles for pushing Artifact Registry images and deploying Cloud Run (`roles/artifactregistry.writer`, `roles/run.developer`, and `roles/iam.serviceAccountUser` on the runtime service account). Follow the official Google Workload Identity Federation deployment guide.
+4. Create a deployment service account and grant the minimum required roles for pushing Artifact Registry images and deploying Cloud Run (`roles/artifactregistry.writer`, `roles/run.developer`, and `roles/iam.serviceAccountUser` on the runtime service account). Because the workflow creates the Artifact Registry repository when missing, grant `roles/artifactregistry.admin` for initial setup or create the `prism` Docker repository in `asia-south1` first, then downgrade the deploy account to writer. Follow the official Google Workload Identity Federation deployment guide.
 5. In GitHub **Settings → Secrets and variables → Actions**, add repository secrets:
    - `GCP_PROJECT_ID` — Google Cloud project ID
    - `GCP_WORKLOAD_IDENTITY_PROVIDER` — full Workload Identity Provider resource name
