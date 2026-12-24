@@ -61,7 +61,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:gravity="center"
-            android:text="Your content stays on this device"
+            android:text="Local check first; online evidence is optional"
             android:textColor="@color/onSurface"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -71,7 +71,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="No background screen reading. No automatic cloud upload."
+            android:text="Offline scans stay local. Reviewed text is sent only when online lookup is enabled."
             android:textColor="@color/onSurfaceVariant"
             android:textSize="12sp" />
     </LinearLayout>
