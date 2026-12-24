@@ -53,6 +53,13 @@
                 android:value="User-enabled floating trust-lens overlay with explicit content selection" />
         </service>
 
+        <activity
+            android:name=".ui.ScreenCaptureConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.prism.quicklens.capture"
+            android:theme="@style/PrismCaptureConsentTheme" />
+
         <service
             android:name=".ui.ScreenCaptureService"
             android:exported="false"
