@@ -13,7 +13,6 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from .config import settings
 from .factcheck import FactCheckUnavailable, GoogleFactCheckClient
 from .schemas import AnalyzeRequest, AnalyzeResponse, ClaimCheck, MediaAuthenticity, Risk, RiskSignal
-from .forensics.runtime import ForensicsUnavailable, engine as forensics_engine
 from .forensics.websearch import CloudVisionWebSearch, VisualSearchUnavailable
 from .forensics.sightengine import SightengineClient, SightengineUnavailable
 from .forensics.provenance import IsGenAIClient, ProvenanceUnavailable
@@ -34,7 +33,6 @@ gdelt_search = GDELTSearch()
 async def health() -> dict[str, Any]:
     return {
         "status": "ok",
-        "forensics_models": "ready" if forensics_engine.ready else "unavailable",
         "visual_web_search": "configured" if visual_search_client.configured else "not_configured",
         "specialist_media_detection": "configured" if sightengine_client.configured else "not_configured",
     }
@@ -47,10 +45,11 @@ async def capabilities() -> dict[str, Any]:
         "text_risk": "on_device_client_model",
         "published_fact_checks": "optional_provider_lookup",
         "media_forensics": {
-            "image": forensics_engine.ready,
-            "video": forensics_engine.ready,
-            "audio": forensics_engine.ready,
-            "training_policy": "synthetic_only_no_real_personal_data",
+            "image": "local_imager_1_pro",
+            "video": "local_imager_1_pro_on_six_sampled_frames",
+            "face_swap": "optional_sightengine_provider",
+            "audio": "not_enabled",
+            "user_media_training": False,
         },
         "visual_web_search": visual_search_client.configured,
         "specialist_media_detection": {
@@ -78,35 +77,6 @@ async def _read_upload(file: UploadFile) -> bytes:
     if len(data) > settings.max_media_bytes:
         raise HTTPException(status_code=413, detail="Media exceeds the 25 MB upload limit.")
     return data
-
-
-@app.post("/v1/forensics/{modality}")
-async def media_forensics(
-    modality: str,
-    file: UploadFile = File(...),
-    consent: bool = Form(False),
-) -> dict[str, Any]:
-    if modality not in {"image", "video", "audio"}:
-        raise HTTPException(status_code=404, detail="Unsupported media modality.")
-    if not consent:
-        raise HTTPException(status_code=403, detail="Explicit media-processing consent is required.")
-    data = await _read_upload(file)
-    logger.info("forensics_started modality=%s bytes=%d", modality, len(data))
-    try:
-        result = await asyncio.to_thread(forensics_engine.inspect, modality, data)
-    except ForensicsUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=415, detail=str(exc)) from exc
-    finally:
-        await file.close()
-    result["privacy"] = {
-        "processed_after_explicit_consent": True,
-        "raw_media_retained": False,
-        "training_use": False,
-    }
-    logger.info("forensics_completed modality=%s status=%s", modality, result["status"])
-    return result
 
 
 def _extract_video_keyframes(data: bytes, seconds: int, count: int = 4) -> list[tuple[int, bytes]]:
