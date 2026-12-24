@@ -69,6 +69,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     // ML Kit Text Recognition for on-device OCR
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // On-device Gemini Nano multimodal prompt API (supported Android devices only).
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.test.ext:junit:1.1.5")
     testImplementation("androidx.test:runner:1.5.2")

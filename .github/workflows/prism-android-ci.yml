@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/krishna-quicklens
+      - feat/trustai-multimodal-forensics
     paths:
       - "apps/android/PRISMQuickLens/**"
       - "services/api/**"
@@ -77,6 +78,15 @@ jobs:
       - name: Install backend dependencies
         working-directory: services/api
         run: python -m pip install -r requirements.txt
+
+      - name: Install eSpeak synthetic TTS engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak
+
+      - name: Train synthetic image, video and audio screens
+        working-directory: services/api
+        run: python train_forensics.py --train-per-class 300 --test-per-class 150 --seed 20261224
 
       - name: Run API tests
         working-directory: services/api

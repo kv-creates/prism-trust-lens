@@ -30,7 +30,10 @@ def use_provider(monkeypatch, handler, api_key="server-only-test-key"):
 
 
 def test_health():
-    assert client.get("/health").json() == {"status": "ok"}
+    health = client.get("/health").json()
+    assert health["status"] == "ok"
+    assert health["forensics_models"] in {"ready", "unavailable"}
+    assert health["visual_web_search"] in {"configured", "not_configured"}
 
 
 def test_offline_response_matches_contract(monkeypatch):

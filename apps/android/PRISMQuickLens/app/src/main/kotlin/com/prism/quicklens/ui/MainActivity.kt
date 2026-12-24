@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
 import android.text.method.LinkMovementMethod
@@ -33,6 +32,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.prism.quicklens.R
 import com.prism.quicklens.database.AppDatabase
 import com.prism.quicklens.di.AppModule
+import com.prism.quicklens.storage.PrismCache
 import com.prism.quicklens.ml.ScanEngine
 import com.prism.quicklens.network.ApiClient
 import com.prism.quicklens.model.ContentType
@@ -148,8 +148,7 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             ACTION_IMAGE -> {
-                showContentSelection()
-                pickImageLegacyLauncher.launch("image/*")
+                startActivity(Intent(this, PrismMultimodalActivity::class.java))
                 true
             }
             ACTION_HOME -> {
@@ -208,9 +207,13 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
                 } ?: intent.data
-                sharedUri?.let { uri ->
-                    currentImageUri = uri
-                    showImagePreviewWithUri(uri)
+                sharedUri?.let { shared ->
+                    val mediaIntent = Intent(this, PrismMultimodalActivity::class.java)
+                    mediaIntent.setAction(Intent.ACTION_SEND)
+                    mediaIntent.setType(type)
+                    mediaIntent.putExtra(Intent.EXTRA_STREAM, shared)
+                    mediaIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(mediaIntent)
                     return true
                 }
             }
@@ -451,7 +454,7 @@ class MainActivity : AppCompatActivity() {
             showOcrPreview("")
         }
         btnImportImage.setOnClickListener {
-            pickImageLegacyLauncher.launch("image/*")
+            startActivity(Intent(this, PrismMultimodalActivity::class.java))
         }
         btnShare.setOnClickListener {
             Toast.makeText(
@@ -461,7 +464,7 @@ class MainActivity : AppCompatActivity() {
             ).show()
         }
         btnScreenshot.setOnClickListener {
-            pickImageLegacyLauncher.launch("image/*")
+            startActivity(Intent(this, PrismMultimodalActivity::class.java))
         }
         btnCapture.setOnClickListener {
             // Create a file for camera capture
@@ -952,13 +955,6 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun createImageFile(): File? {
-        return try {
-            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-            File(storageDir, "PRISM_$timeStamp.jpg")
-        } catch (e: Exception) {
-            null
-        }
-    }
+    private fun createImageFile(): File? =
+        runCatching { PrismCache.createCameraFile(this) }.getOrNull()
 }

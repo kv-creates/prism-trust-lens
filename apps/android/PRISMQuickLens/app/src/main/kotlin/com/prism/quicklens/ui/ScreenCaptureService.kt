@@ -25,6 +25,9 @@ import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.core.app.ServiceCompat
 import com.google.mlkit.vision.common.InputImage
+import com.prism.quicklens.storage.PrismCache
+import java.io.File
+import java.io.FileOutputStream
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.atomic.AtomicBoolean
@@ -141,27 +144,62 @@ class ScreenCaptureService : Service() {
     }
 
     private fun runLocalOcr(bitmap: Bitmap) {
+        // Retain one downsampled private-cache frame so Gemini Nano can reason over
+        // the visual content, not only OCR text. OCR itself uses the full bitmap.
+        val captureFile = runCatching {
+            val file = PrismCache.createScreenCaptureFile(this)
+            val scale = minOf(1f, 1600f / maxOf(bitmap.width, bitmap.height).toFloat())
+            val saved = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width * scale).toInt().coerceAtLeast(1),
+                    (bitmap.height * scale).toInt().coerceAtLeast(1),
+                    true
+                )
+            } else bitmap
+            try {
+                FileOutputStream(file).use { output ->
+                    if (!saved.compress(Bitmap.CompressFormat.JPEG, 82, output)) {
+                        throw IllegalStateException("Could not encode the captured screen.")
+                    }
+                }
+            } finally {
+                if (saved !== bitmap) saved.recycle()
+            }
+            file
+        }.getOrNull()
+
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { result ->
-                val text = result.text.trim().take(24000)
                 recognizer.close()
                 bitmap.recycle()
-                finishWithText(text)
+                finishWithMedia(result.text.trim().take(24000), captureFile?.absolutePath)
             }
             .addOnFailureListener {
                 recognizer.close()
                 bitmap.recycle()
-                finishWithText("")
+                finishWithMedia("", captureFile?.absolutePath)
             }
     }
 
-    private fun finishWithText(text: String) {
+    private fun finishWithText(text: String) = finishWithMedia(text, null)
+
+    private fun finishWithMedia(text: String, imagePath: String?) {
         if (!completed.compareAndSet(false, true)) return
-        val result = Intent(this, MainActivity::class.java).apply {
-            putExtra(MainActivity.EXTRA_LAUNCH_ACTION, MainActivity.ACTION_SCREEN_TEXT)
-            putExtra(MainActivity.EXTRA_SCREEN_TEXT, text)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val hasImage = !imagePath.isNullOrBlank() && File(imagePath).isFile
+        val result = if (hasImage) {
+            Intent(this, PrismMultimodalActivity::class.java).apply {
+                putExtra(PrismMultimodalActivity.EXTRA_SCREEN_IMAGE_PATH, imagePath)
+                putExtra(PrismMultimodalActivity.EXTRA_SCREEN_TEXT, text)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+        } else {
+            Intent(this, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_LAUNCH_ACTION, MainActivity.ACTION_SCREEN_TEXT)
+                putExtra(MainActivity.EXTRA_SCREEN_TEXT, text)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
         }
         startActivity(result)
         cleanup()
