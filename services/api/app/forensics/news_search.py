@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from urllib.parse import quote_plus
 
 import httpx
 
@@ -17,15 +16,19 @@ class GDELTSearch:
 
     @staticmethod
     def _query(text: str) -> str:
-        cleaned = re.sub(r"[^\w\s\-]", " ", text, flags=re.UNICODE)
+        # OCR content can contain personal contact/payment details. Remove those
+        # before sending even a short claim-context query to a public search provider.
+        cleaned = re.sub(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", " ", text)
+        cleaned = re.sub(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)", " ", cleaned)
+        cleaned = re.sub(r"(?<!\w)\d{8,}(?!\w)", " ", cleaned)
+        cleaned = re.sub(r"[^\w\s-]", " ", cleaned, flags=re.UNICODE)
         words = [word for word in cleaned.split() if len(word) >= 4]
-        # OCR can include UI chrome; keep a modest set of meaningful terms.
         return " ".join(words[:14])[:220]
 
     async def search(self, context_text: str) -> dict[str, Any]:
         query = self._query(context_text)
         if len(query) < 12:
-            return {"status": "skipped", "reason": "Not enough readable claim text was found.", "articles": []}
+            return {"status": "skipped", "reason": "Not enough readable non-personal claim text was found.", "articles": []}
         params = {
             "query": query,
             "mode": "ArtList",
