@@ -136,7 +136,7 @@
                 android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/tvGeminiStatus"
+                android:id="@+id/tvScanStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="7dp"
@@ -145,7 +145,7 @@
                 android:textSize="11sp" />
 
             <Button
-                android:id="@+id/btnAskPrism"
+                android:id="@+id/btnAnalyzeMedia"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginTop="11dp"
