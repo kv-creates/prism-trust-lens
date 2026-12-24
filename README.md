@@ -6,7 +6,7 @@ PRISM QuickLens is an Android overlay and media checker for content the user exp
 
 ## Android inference architecture
 
-- **Image screening:** a bundled TensorFlow Lite ResNet50 classifier runs on the phone. It emits an experimental fake-like score; this score is not a calibrated probability or a forensic verdict.
+- **Image screening:** a bundled ResNet50 `.tflite` model executed with LiteRT 2.4.1 runs on the phone. It emits an experimental fake-like score; this score is not a calibrated probability or a forensic verdict.
 - **Video screening:** PRISM samples up to six frames from the first 90 seconds and runs the image classifier on each frame. This is keyframe screening only, not a temporal video model, face-swap detector or lip-sync detector.
 - **Text extraction:** bundled ML Kit OCR reads visible text from the selected image, sampled video frames or one user-approved screen capture.
 - **Scam screening:** the existing bundled English text model runs on the extracted text. It reports suspicious wording patterns, not whether a claim is true.
@@ -28,9 +28,9 @@ See docs/MODEL_CARD_ON_DEVICE.md for the exact input/output contract and limitat
 
 Open apps/android/PRISMQuickLens in Android Studio or run:
 
-    gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
+    gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug connectedDebugAndroidTest
 
-The Gradle build downloads the pinned, MIT-licensed TFLite model from its immutable Hugging Face revision if the asset is not already present, validates the TFLite file header and bundles it into the APK. **This is a build-time download only.** The installed application runs inference without a network permission.
+The Gradle build downloads the pinned, MIT-licensed `.tflite` model from its immutable Hugging Face revision if the asset is not already present, validates the file header and bundles it into the APK. Android uses LiteRT 2.4.1, which supports the model's `FULLY_CONNECTED` operator version 12. A device-level emulator test creates the Interpreter and executes inference before CI uploads an APK. **This is a build-time download only.** The installed application runs inference without a network permission.
 
 GitHub Actions runs Android unit tests, lint and APK packaging. Download the PRISM-QuickLens-debug artifact from a successful Actions run. The APK artifact is a debug build, not a Play Store release.
 
@@ -38,7 +38,7 @@ GitHub Actions runs Android unit tests, lint and APK packaging. Download the PRI
 
 The site/ directory contains only static HTML, CSS and JavaScript. The GitHub Pages workflow publishes that directory; it never hosts inference, model weights, an API or user media. Enable GitHub Pages with **Build and deployment → GitHub Actions** in repository settings.
 
-This repository is currently private. GitHub Pages availability for a private repository depends on the GitHub plan; making this repository public would expose all source and history, so PRISM does not change repository visibility automatically.
+The source repository is public. GitHub Pages serves only the static files under `site/`; it does not host model inference or receive media.
 
 ## What is not included in offline mode
 
