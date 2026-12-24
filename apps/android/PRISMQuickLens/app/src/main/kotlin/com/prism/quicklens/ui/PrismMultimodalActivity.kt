@@ -392,6 +392,9 @@ class PrismMultimodalActivity : AppCompatActivity() {
         val news = json.optJSONObject("public_news") ?: JSONObject()
         val factChecks = json.optJSONObject("published_fact_checks") ?: JSONObject()
         val videoAi = json.optJSONObject("video_ai_detector") ?: JSONObject()
+        val provenanceEvidence = provenance.optJSONArray("evidence")
+        val knownCopies = provenance.optJSONObject("known_copy_matches")
+        val visualResults = matches.optJSONArray("results")
         return buildString {
             append("PRISM MEDIA REPORT\n")
             append(json.optString("verdict", "AUTHENTICITY NOT DETERMINED"))
@@ -418,6 +421,29 @@ class PrismMultimodalActivity : AppCompatActivity() {
             append(provenance.optString("summary", provenance.optString("label", provenance.optString("status", "Not checked"))))
             val caseUrl = provenance.optString("case_url")
             if (caseUrl.isNotBlank()) append("\nEvidence record: ").append(caseUrl)
+            if (provenanceEvidence != null && provenanceEvidence.length() > 0) {
+                for (i in 0 until minOf(provenanceEvidence.length(), 4)) {
+                    val item = provenanceEvidence.optJSONObject(i) ?: continue
+                    val detail = item.optString("summary", item.optString("mechanism"))
+                    if (detail.isNotBlank()) append("\n• ").append(detail)
+                }
+            }
+            if (knownCopies != null) {
+                append("\nKnown-copy matches: ")
+                    .append(knownCopies.optInt("exact"))
+                    .append(" exact · ")
+                    .append(knownCopies.optInt("near_duplicates"))
+                    .append(" near-duplicate · ")
+                    .append(knownCopies.optInt("possible_variants"))
+                    .append(" possible variants")
+                val items = knownCopies.optJSONArray("items")
+                if (items != null) for (i in 0 until minOf(items.length(), 3)) {
+                    val item = items.optJSONObject(i) ?: continue
+                    val url = item.optString("url", item.optString("source_url"))
+                    val title = item.optString("title", item.optString("label", "Known-copy reference"))
+                    if (url.isNotBlank()) append("\n• ").append(title).append("\n  ").append(url)
+                }
+            }
             val signals = json.optJSONArray("signals")
             if (signals != null && signals.length() > 0) {
                 append("\n\nMODEL SIGNALS")
@@ -433,6 +459,18 @@ class PrismMultimodalActivity : AppCompatActivity() {
             }
             append("\n\nPUBLIC CONTEXT")
             append("\nVisual search: ").append(matches.optString("status", "not checked"))
+            if (visualResults != null) {
+                for (frameIndex in 0 until minOf(visualResults.length(), 4)) {
+                    val frame = visualResults.optJSONObject(frameIndex) ?: continue
+                    val pages = frame.optJSONArray("pages_with_matching_images")
+                    if (pages != null) for (i in 0 until minOf(pages.length(), 3)) {
+                        val page = pages.optJSONObject(i) ?: continue
+                        val url = page.optString("url")
+                        val title = page.optString("pageTitle", url)
+                        if (url.isNotBlank()) append("\n• ").append(title).append("\n  ").append(url)
+                    }
+                }
+            }
             append("\nNews search: ").append(news.optString("status", "not checked"))
             val articles = news.optJSONArray("articles")
             if (articles != null) for (i in 0 until minOf(articles.length(), 5)) {
@@ -441,6 +479,14 @@ class PrismMultimodalActivity : AppCompatActivity() {
                 if (item.optString("url").isNotBlank()) append("\n  ").append(item.optString("url"))
             }
             append("\nFact-check lookup: ").append(factChecks.optString("status", "not checked"))
+            val factMatches = factChecks.optJSONArray("matches")
+            if (factMatches != null) for (i in 0 until minOf(factMatches.length(), 4)) {
+                val item = factMatches.optJSONObject(i) ?: continue
+                append("\n• ").append(item.optString("publisher", "Publisher"))
+                    .append(": ").append(item.optString("rating", "Rating not supplied"))
+                if (item.optString("title").isNotBlank()) append("\n  ").append(item.optString("title"))
+                if (item.optString("url").isNotBlank()) append("\n  ").append(item.optString("url"))
+            }
             val limitations = json.optJSONArray("limitations")
             if (limitations != null && limitations.length() > 0) {
                 append("\n\nLIMITATIONS")
