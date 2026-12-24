@@ -3,6 +3,7 @@ name: PRISM QuickLens CI
 on:
   push:
     branches:
+      - main
       - feat/krishna-quicklens
     paths:
       - "apps/android/PRISMQuickLens/**"
