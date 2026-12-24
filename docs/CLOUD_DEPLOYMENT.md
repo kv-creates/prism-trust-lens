@@ -1,34 +1,53 @@
 # PRISM hosted analysis service
 
-## Local inference model
+## What runs in the container
 
-The API image bundles **Imager-1-Pro** (`Imagers/imager-1-pro`) from Hugging Face. It is an Apache-2.0 ConvNeXt-Base image classifier (89M parameters), trained on Defactify. The model card reports AI-generated image detection. PRISM runs it locally inside the API container after the media upload; it does not call Gemini or an external image-classification endpoint for this model. The Android app no longer depends on Gemini Nano.
+The API Docker image bundles two open-weight models and local dependencies:
 
-For video, the API samples six frames from the first 30 seconds and classifies each frame as an AI-generated-image signal. This is not a dedicated face-swap, lip-sync, or voice-clone detector. Optional Sightengine credentials add its specialist video/deepfake models.
+- **Imager-1-Pro** (`Imagers/imager-1-pro`): Apache-2.0 ConvNeXt-Base, 89M parameters, for AI-generated image screening. Its published card describes a Defactify training set containing real photographs and AI images. Its headline validation scores are publisher-reported, for a base model, and have not been independently reproduced by PRISM.
+- **GPTTrace v8** (`nakas/gpttrace-video-v8`): CC BY-SA 4.0 temporal model with 1.3 GB FP32 ONNX weights for fully AI-generated video screening. It uses 16 frames and returns logits, not probabilities. It is not a classic face-swap detector, and its model card lists false positives and data-provenance caveats. The image bundles the upstream `ATTRIBUTION.md` file.
 
-The published model metrics are from the model publisher's validation split. Treat outputs as model signals, not calibrated probabilities of truth. Screenshots, heavy edits, out-of-distribution generators, and video compression can affect results.
+Both weights are downloaded into the immutable Docker image at build time. Inference happens locally inside the PRISM API container; requests do not call Gemini. User media is processed for the scan and is not saved by PRISM or used for training.
 
-## Cloud Run (Mumbai)
+## Google Cloud Run (Mumbai)
 
-GitHub itself is not a persistent Python inference host. This repository includes a Cloud Run container and a manual GitHub Actions deployment workflow. It deploys in `asia-south1` (Mumbai) with 4 vCPU, 8 GiB memory and one minimum instance so the service stays warm. **A minimum instance incurs cloud charges even when idle.** Cloud Run requires a Google Cloud project, billing, Artifact Registry/Cloud Build permissions, and Workload Identity Federation.
+GitHub stores the code and builds the Android package; it is not the always-running model server. The prepared GitHub Actions workflow builds `services/api/Dockerfile`, pushes the image to Artifact Registry and deploys `prism-api` to Cloud Run in `asia-south1` (Mumbai). It then health-checks the API and builds an APK with the live HTTPS URL embedded.
 
-One-time setup:
-1. Create/select a Google Cloud project and enable Cloud Run, Cloud Build, Artifact Registry, IAM Credentials and Service Usage APIs.
-2. Configure Workload Identity Federation for GitHub Actions and grant its service account permission to build/push images and deploy Cloud Run services.
-3. Add these GitHub repository secrets:
-   - `GCP_PROJECT_ID`
-   - `GCP_WORKLOAD_IDENTITY_PROVIDER`
-   - `GCP_SERVICE_ACCOUNT`
-4. Run **Actions → PRISM Cloud Run Deploy → Run workflow**. The workflow creates the Artifact Registry repository if needed, deploys `prism-api`, and prints the HTTPS service URL.
-5. Set repository variable `PRISM_API_BASE_URL` to that URL (without a trailing slash). The Android CI reads this variable into the APK. Rebuild the APK after setting it.
+### One-time Google Cloud setup
 
-Optional Sightengine video/face deepfake provider:
-- Store API user and secret in Google Secret Manager as `PRISM_SIGHTENGINE_API_USER` and `PRISM_SIGHTENGINE_API_SECRET`.
-- Grant the Cloud Run runtime service account Secret Accessor on those secrets.
-- Update the deployment command to map them with `--set-secrets`. Do not store provider secrets in the APK or source code.
+1. Create/select a Google Cloud project and attach a billing account.
+2. Enable Cloud Run, Artifact Registry and IAM Credentials APIs.
+3. Create a Workload Identity Pool/provider for GitHub Actions. Restrict its principal mapping to this GitHub repository and branch.
+4. Create a deployment service account and grant the minimum required roles for pushing Artifact Registry images and deploying Cloud Run (`roles/artifactregistry.writer`, `roles/run.developer`, and `roles/iam.serviceAccountUser` on the runtime service account). Follow the official Google Workload Identity Federation deployment guide.
+5. In GitHub **Settings → Secrets and variables → Actions**, add repository secrets:
+   - `GCP_PROJECT_ID` — Google Cloud project ID
+   - `GCP_WORKLOAD_IDENTITY_PROVIDER` — full Workload Identity Provider resource name
+   - `GCP_SERVICE_ACCOUNT` — deployment service-account email
+6. Merge the code to `main`, then open **Actions → PRISM Cloud Run Deploy → Run workflow**.
+7. Keep the default `min_instances=1` for a warm endpoint, or choose `0` to scale to zero. A warm minimum instance incurs ongoing charges; Cloud Run minimums are best-effort and do not guarantee zero cold starts.
+8. The workflow outputs the deployed endpoint and publishes a `PRISM-QuickLens-cloud-configured` APK artifact. Download that artifact from the workflow run and install it.
 
-The no-key isGenAI endpoint is used only for private provenance/evidence checks on images, not as a deepfake classifier. GDELT DOC 2.0 provides public-news context, not exhaustive internet search. External APIs have their own rate limits and availability; failures are shown as unavailable/inconclusive.
+### Runtime settings
 
-## Data and privacy
+- 4 vCPU, 8 GiB memory, concurrency 1, 300-second request timeout, max 3 instances.
+- Maximum upload size: 25 MiB. Video model analyzes a centred 16-frame sample from a maximum 30-second scan window.
+- The public API has a best-effort in-memory per-IP rate limit (8 scans/minute/instance). It is a demo safeguard, not authentication or a globally coordinated quota.
+- First model load initializes weights from the container filesystem. Large video-model startup/inference takes longer than the image model.
 
-No user submission is used for training. The local model's pre-existing training data and license are documented by its publisher. PRISM does not persist raw uploaded media. Each scan requires explicit consent because server-side inference and external evidence checks transmit selected media to providers.
+### Optional provider credentials
+
+Default model inference requires no Gemini key, no external model provider key and no user media dataset. Optional extras:
+
+- `PRISM_SIGHTENGINE_API_USER` and `PRISM_SIGHTENGINE_API_SECRET`: add AI-generated and face-deepfake specialist scores; keep these in Google Secret Manager and map them as Cloud Run secrets. Video usage may be paid.
+- `PRISM_VISION_API_KEY`: Google Cloud Vision Web Detection reverse-image/public-page matches.
+- `PRISM_FACTCHECK_API_KEY`: Google Fact Check Tools lookup. GDELT DOC 2.0 and isGenAI provenance adapter do not require these keys, but can rate-limit or be unavailable.
+
+Never commit provider keys or package them into the APK.
+
+## Other hosting options
+
+Hugging Face Spaces is another place to host a demo, but free CPU/Docker and ZeroGPU access have different account, queue, quota and sleeping rules; it is not a guaranteed always-on inference endpoint. This repository does not silently point the Android APK at a third-party public demo. The current repeatable deployment path is Cloud Run and requires the Google Cloud setup above.
+
+## Privacy and result semantics
+
+Every online scan requires explicit approval. PRISM does not persist raw media or train on user submissions. The enabled provider list is returned with the scan result. Providers have their own processing and retention policies. Visual/news matches are leads, not proof. Missing detector results return `INCONCLUSIVE`, never `REAL`.
