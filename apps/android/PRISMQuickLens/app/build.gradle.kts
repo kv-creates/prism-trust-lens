@@ -104,13 +104,15 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-    // Bundled TensorFlow Lite runtime for the experimental, offline image screening model.
-    implementation("org.tensorflow:tensorflow-lite:2.16.1")
+    // LiteRT is the maintained TensorFlow Lite successor. Version 2.4.1 supports
+    // the FULLY_CONNECTED v12 operator used by the pinned model.
+    // The CPU Interpreter API and existing org.tensorflow.lite imports remain source-compatible.
+    implementation("com.google.ai.edge.litert:litert:2.4.1")
     // ML Kit Text Recognition for on-device OCR
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Await ML Kit OCR Task results inside structured coroutines.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("androidx.test.ext:junit:1.1.5")
-    testImplementation("androidx.test:runner:1.5.2")
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test:runner:1.5.2")
 }
