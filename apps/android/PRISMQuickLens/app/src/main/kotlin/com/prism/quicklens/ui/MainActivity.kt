@@ -35,6 +35,7 @@ import com.prism.quicklens.R
 import com.prism.quicklens.database.AppDatabase
 import com.prism.quicklens.di.AppModule
 import com.prism.quicklens.ml.ScanEngine
+import com.prism.quicklens.network.ApiClient
 import com.prism.quicklens.model.ContentType
 import com.prism.quicklens.model.OverallState
 import com.prism.quicklens.model.RiskLevel
@@ -580,11 +581,32 @@ class MainActivity : AppCompatActivity() {
         showAnalysisProgress(text)
         coroutineScope.launch {
             try {
-                // The model is small, but inference still belongs off the UI thread.
+                // The offline model always runs first and remains the source of scam-risk scoring.
                 val contentType = if (currentImageUri != null) ContentType.IMAGE else ContentType.TEXT
-                val result = withContext(Dispatchers.Default) {
+                val localResult = withContext(Dispatchers.Default) {
                     AppModule.engine().analyzeText(text).copy(contentType = contentType)
                 }
+
+                // Online lookup is opt-in and only adds published references. It never overrides
+                // the local risk score or labels a claim true/false based on a publisher rating.
+                val settings = AppModule.settings().loadSettings()
+                val result = if (settings.onlineVerificationEnabled && ApiClient.isConfigured()) {
+                    try {
+                        ApiClient.create().analyzeText(localResult, text)
+                    } catch (_: Exception) {
+                        localResult.copy(
+                            claimVerification = com.prism.quicklens.model.ClaimVerificationResult(
+                                status = com.prism.quicklens.model.ClaimVerificationStatus.UNAVAILABLE,
+                                evidence = listOf("Online fact-check lookup is unavailable. The local assessment is still shown."),
+                            ),
+                            evidenceSummary = localResult.evidenceSummary +
+                                " Online fact-check lookup was unavailable; no online conclusion was made.",
+                        )
+                    }
+                } else {
+                    localResult
+                }
+
                 currentScanResult = result
                 saveScanToHistory(result, text)
                 if (!isFinishing && !isDestroyed) showTrustCard(result)
@@ -683,7 +705,13 @@ class MainActivity : AppCompatActivity() {
 
         val claimDescription = when (result.claimVerification.status) {
             com.prism.quicklens.model.ClaimVerificationStatus.NOT_CHECKED ->
-                "Not checked. This build has no trusted-source fact-checking provider."
+                "Not checked. Enable optional online fact-check lookup in settings to search published reviews."
+            com.prism.quicklens.model.ClaimVerificationStatus.MATCHES_FOUND ->
+                "Published fact-check references were found. Their publisher ratings are shown as reported; PRISM does not convert them into a true/false verdict."
+            com.prism.quicklens.model.ClaimVerificationStatus.NO_MATCH ->
+                "No matching published fact-check was found. A missing match does not mean the claim is true or false."
+            com.prism.quicklens.model.ClaimVerificationStatus.UNAVAILABLE ->
+                "Online fact-check lookup is unavailable. The on-device scam-risk assessment remains available."
             com.prism.quicklens.model.ClaimVerificationStatus.SUPPORTED ->
                 "Available evidence supports this claim."
             com.prism.quicklens.model.ClaimVerificationStatus.CONTRADICTED ->
@@ -716,6 +744,7 @@ class MainActivity : AppCompatActivity() {
         evidenceLines.add("Scam-risk indicators: $reasons")
         evidenceLines.add("Media authenticity: ${result.mediaAuthenticity.status.name.replace('_', ' ')}")
         evidenceLines.add("Claim credibility: ${result.claimVerification.status.name.replace('_', ' ')}")
+        result.claimVerification.evidence.forEach { evidenceLines.add(it) }
         evidenceLines.add("Media provenance: ${result.provenance.status.name.replace('_', ' ')}")
         if (result.reasonCodes.isNotEmpty()) {
             evidenceLines.add("")
@@ -827,7 +856,8 @@ class MainActivity : AppCompatActivity() {
 
         val btnDone = view.findViewById<Button>(R.id.btnSettingsDone)
         val btnClearHistory = view.findViewById<Button>(R.id.btnClearHistory)
-        val switchOffline = view.findViewById<Switch>(R.id.switchOfflineMode)
+        val switchOnline = view.findViewById<Switch>(R.id.switchOnlineVerification)
+        val tvOnlineStatus = view.findViewById<TextView>(R.id.tvOnlineVerificationStatus)
         val switchLens = view.findViewById<Switch>(R.id.switchFloatingLens)
 
         btnDone.setOnClickListener { showHome() }
@@ -847,9 +877,25 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // This build has no live evidence provider; offline assessment is the only active path.
-        switchOffline.isChecked = true
-        switchOffline.isEnabled = false
+        val onlineConfigured = ApiClient.isConfigured()
+        tvOnlineStatus.text = if (onlineConfigured) {
+            "Enabled only when you switch it on. Reviewed text is sent to the PRISM API for published fact-check references; media authenticity is not checked."
+        } else {
+            "Not configured in this build. Offline scam-signal assessment still works; no text is sent online."
+        }
+        var applyingOnlineState = true
+        coroutineScope.launch {
+            val enabled = AppModule.settings().loadSettings().onlineVerificationEnabled
+            switchOnline.isEnabled = onlineConfigured
+            switchOnline.isChecked = onlineConfigured && enabled
+            applyingOnlineState = false
+        }
+        switchOnline.setOnCheckedChangeListener { _, isChecked ->
+            if (applyingOnlineState) return@setOnCheckedChangeListener
+            coroutineScope.launch {
+                AppModule.settings().setOnlineVerificationEnabled(isChecked)
+            }
+        }
 
         var applyingStoredLensState = true
         coroutineScope.launch {
