@@ -48,9 +48,29 @@ class IsGenAIClient:
                     "summary": item.get("summary"),
                 })
         variants = payload.get("variants") or {}
+        adapter_runs = []
+        for item in (payload.get("adapter_runs") or [])[:12]:
+            if isinstance(item, dict):
+                details = item.get("details") or {}
+                adapter_runs.append({
+                    "adapter": item.get("adapter"),
+                    "status": item.get("status"),
+                    "outcome": item.get("outcome"),
+                    "duration_ms": item.get("duration_ms"),
+                    "message": item.get("message"),
+                    "details": details if isinstance(details, dict) else {},
+                })
+        public_result = payload.get("public_result") or {}
+        image_diagnostics = payload.get("image_diagnostics") or {}
         return {
             "provider": "isGenAI",
             "status": "completed",
+            "public_headline": public_result.get("headline"),
+            "public_summary": public_result.get("summary"),
+            "public_caveat": public_result.get("caveat"),
+            "adapter_runs": adapter_runs,
+            "image_diagnostics": image_diagnostics if isinstance(image_diagnostics, dict) else {},
+            "disclosures": (payload.get("disclosures") or [])[:8],
             "verdict_code": verdict.get("code"),
             "label": verdict.get("label"),
             "summary": verdict.get("summary"),
