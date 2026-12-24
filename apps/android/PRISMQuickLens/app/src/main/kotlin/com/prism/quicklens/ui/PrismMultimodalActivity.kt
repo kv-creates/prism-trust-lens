@@ -504,6 +504,11 @@ class PrismMultimodalActivity : AppCompatActivity() {
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary)
             DataOutputStream(connection.outputStream).use { output ->
                 output.writeBytes("--" + boundary + "\r\nContent-Disposition: form-data; name=\"consent\"\r\n\r\ntrue\r\n")
+                if (!prompt.isNullOrBlank()) {
+                    output.writeBytes("--" + boundary + "\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n")
+                    output.write(prompt.take(2000).toByteArray(Charsets.UTF_8))
+                    output.writeBytes("\r\n")
+                }
                 output.writeBytes("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"\r\n")
                 output.writeBytes("Content-Type: " + mime + "\r\n\r\n")
                 output.write(bytes)
