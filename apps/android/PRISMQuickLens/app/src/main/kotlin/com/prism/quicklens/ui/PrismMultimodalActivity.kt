@@ -355,7 +355,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15_000
-            connection.readTimeout = 90_000
+            connection.readTimeout = 180_000
             connection.doOutput = true
             connection.useCaches = false
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary)
@@ -391,6 +391,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         val matches = json.optJSONObject("visual_matches") ?: JSONObject()
         val news = json.optJSONObject("public_news") ?: JSONObject()
         val factChecks = json.optJSONObject("published_fact_checks") ?: JSONObject()
+        val videoAi = json.optJSONObject("video_ai_detector") ?: JSONObject()
         return buildString {
             append("PRISM MEDIA REPORT\n")
             append(json.optString("verdict", "AUTHENTICITY NOT DETERMINED"))
@@ -400,6 +401,19 @@ class PrismMultimodalActivity : AppCompatActivity() {
             val faceScore = detector.opt("deepfake_score")
             if (faceScore is Number) append("\nFace-manipulation signal: ").append(String.format(java.util.Locale.US, "%.0f/100", faceScore.toDouble() * 100))
             append("\nDetector: ").append(detector.optString("provider", local.optString("provider", "No detector result")))
+            if (json.optString("modality") == "video") {
+                append("\n\nTEMPORAL VIDEO MODEL")
+                if (videoAi.optString("status") == "completed") {
+                    append("\n").append(videoAi.optString("provider", "GPTTrace v8"))
+                    append("\nPrimary logit: ").append(String.format(java.util.Locale.US, "%.3f", videoAi.optDouble("primary_logit")))
+                    append("\nConservative threshold: ").append(if (videoAi.optBoolean("ai_at_served")) "flagged" else "not flagged")
+                    append("\nBalanced threshold: ").append(if (videoAi.optBoolean("ai_at_balanced")) "flagged" else "not flagged")
+                    append("\nFrames analysed: ").append(videoAi.optInt("frames_analyzed"))
+                    append("\nThis model targets fully AI-generated video, not classic face swaps.")
+                } else {
+                    append("\nUnavailable: ").append(videoAi.optString("message", "No temporal video-model result"))
+                }
+            }
             append("\n\nPROVENANCE & SOURCE CLUES")
             append(provenance.optString("summary", provenance.optString("label", provenance.optString("status", "Not checked"))))
             val caseUrl = provenance.optString("case_url")
@@ -411,6 +425,10 @@ class PrismMultimodalActivity : AppCompatActivity() {
                     val item = signals.optJSONObject(i) ?: continue
                     append("\n• ").append(item.optString("type"))
                     if (item.has("score")) append(" · ").append(String.format(java.util.Locale.US, "%.0f/100", item.optDouble("score") * 100))
+                    if (item.has("primary_logit")) {
+                        append(" · logit ").append(String.format(java.util.Locale.US, "%.3f", item.optDouble("primary_logit")))
+                        append(" · conservative threshold ").append(if (item.optBoolean("flagged_at_served_threshold")) "flagged" else "not flagged")
+                    }
                 }
             }
             append("\n\nPUBLIC CONTEXT")
@@ -442,7 +460,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         return buildString {
             append("PRISM MEDIA REPORT\n")
             append("RISK STATUS: INCONCLUSIVE")
-            append("\nNo specialist AI/deepfake classifier ran because this APK has no hosted PRISM analysis URL.")
+            append("\nNo hosted PRISM detector URL is configured in this APK. Only direct provenance/news evidence checks were attempted.")
             if (mediaKind == Kind.IMAGE && json.optString("provenance_status") == "completed") {
                 append("\n\nPRIVATE PROVENANCE CHECK")
                 append("\n").append(verdict.optString("label", verdict.optString("code", "Evidence returned; no clear verdict")))
