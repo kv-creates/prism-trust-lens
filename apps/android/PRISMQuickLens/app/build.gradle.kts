@@ -3,12 +3,50 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
-val prismApiBaseUrl = providers.gradleProperty("PRISM_API_BASE_URL")
-    .orElse("")
-    .get()
-    .trim()
-    .trimEnd('/')
-val escapedPrismApiBaseUrl = prismApiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+val prismDetectorModel = layout.projectDirectory.file("src/main/assets/prism_ai_image_detector.tflite").asFile
+val downloadPrismDetectorModel = tasks.register("downloadPrismDetectorModel") {
+    outputs.file(prismDetectorModel)
+    doLast {
+        fun isValidModel(file: java.io.File): Boolean {
+            if (!file.isFile || file.length() < 15_000_000L) return false
+            return java.io.FileInputStream(file).use { input ->
+                input.skip(4)
+                val magic = ByteArray(4)
+                input.read(magic) == 4 && String(magic, Charsets.US_ASCII) == "TFL3"
+            }
+        }
+
+        if (isValidModel(prismDetectorModel)) return@doLast
+        prismDetectorModel.parentFile?.mkdirs()
+        val temporary = java.io.File(prismDetectorModel.parentFile, prismDetectorModel.name + ".download")
+        val modelUrl = java.net.URL(
+            "https://huggingface.co/juandaram/deepfake-detector/resolve/bd7fe53/model.tflite"
+        )
+        val connection = modelUrl.openConnection().apply {
+            connectTimeout = 20_000
+            readTimeout = 180_000
+            setRequestProperty("User-Agent", "PRISM-QuickLens-Android-Build/2.2")
+        }
+        try {
+            connection.getInputStream().use { input ->
+                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            check(isValidModel(temporary)) {
+                "Downloaded PRISM TFLite model is incomplete or is not a TFLite FlatBuffer."
+            }
+            check(temporary.renameTo(prismDetectorModel)) {
+                "Could not move the validated PRISM model into app assets."
+            }
+        } finally {
+            temporary.delete()
+            (connection as? java.net.HttpURLConnection)?.disconnect()
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(downloadPrismDetectorModel)
+}
 
 android {
     namespace = "com.prism.quicklens"
@@ -21,12 +59,6 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "PRISM_API_BASE_URL", "\"$escapedPrismApiBaseUrl\"")
-        manifestPlaceholders["usesCleartextTraffic"] = "false"
-    }
-
-    buildFeatures {
-        buildConfig = true
     }
 
     buildTypes {
@@ -35,8 +67,6 @@ android {
         }
         debug {
             isDebuggable = true
-            // Cleartext is permitted only for local development endpoints in debug builds.
-            manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
     }
 
@@ -67,6 +97,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    // Bundled TensorFlow Lite runtime for the experimental, offline image screening model.
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
     // ML Kit Text Recognition for on-device OCR
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Await ML Kit OCR Task results inside structured coroutines.
