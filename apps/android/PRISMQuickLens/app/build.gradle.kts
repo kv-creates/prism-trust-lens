@@ -3,6 +3,13 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
+val prismApiBaseUrl = providers.gradleProperty("PRISM_API_BASE_URL")
+    .orElse("")
+    .get()
+    .trim()
+    .trimEnd('/')
+val escapedPrismApiBaseUrl = prismApiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+
 android {
     namespace = "com.prism.quicklens"
     compileSdk = 34
@@ -14,6 +21,12 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "PRISM_API_BASE_URL", "\"$escapedPrismApiBaseUrl\"")
+        manifestPlaceholders["usesCleartextTraffic"] = "false"
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
@@ -22,6 +35,8 @@ android {
         }
         debug {
             isDebuggable = true
+            // Cleartext is permitted only for local development endpoints in debug builds.
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
     }
 
