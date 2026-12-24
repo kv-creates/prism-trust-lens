@@ -393,7 +393,7 @@ async def automatic_media_scan(
     if probability_like_scores:
         scan["limitations"].append("Sightengine and Imager scores are model outputs, not calibrated probabilities that a claim is true or fraudulent.")
     if modality == "video":
-        scan["limitations"].append("GPTTrace targets fully AI-generated video, not classic face swaps or face reenactment (its published FaceForensics++ result is near chance). Audio, voice cloning and lip-sync were not assessed.")
+        scan["limitations"].append("GPTTrace targets fully AI-generated video, not classic face swaps or face reenactment (its published FaceForensics++ result is near chance). The video model does not inspect the audio track, voice cloning or lip-sync.")
         scan["limitations"].append("GPTTrace can flag some polished stock footage; review the source and context before treating a flagged video as synthetic.")
     scan["privacy"] = {
         "processed_after_explicit_consent": True,
