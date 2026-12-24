@@ -26,3 +26,6 @@ __pycache__/
 
 # Gradle cache
 .gradle/
+
+# Build-time downloaded model weights (bundled into APK; do not commit binary)
+apps/android/PRISMQuickLens/app/src/main/assets/prism_ai_image_detector.tflite

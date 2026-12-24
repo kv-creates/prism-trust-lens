@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="16dp"
-            android:text="One tap checks AI-generation signals, provenance clues and public context. No prompts or manual analysis."
+            android:text="One tap runs the bundled image model, offline OCR and scam-signal checks. No prompt, server or upload."
             android:textColor="@color/onSurfaceVariant"
             android:textSize="13sp"
             android:lineSpacingExtra="3dp" />
@@ -131,7 +131,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:buttonTint="@color/primary"
-                android:text="I approve a one-time scan of this selected media. PRISM may send it to its analysis and evidence providers. PRISM does not retain or train on it; providers process it under their own policies."
+                android:text="I approve a one-time on-device scan of this selected media. The image or video stays on this phone; PRISM does not upload it or send it to an external provider."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp" />
 

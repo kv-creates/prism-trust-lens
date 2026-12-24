@@ -15,7 +15,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
@@ -35,8 +34,6 @@ import com.prism.quicklens.database.AppDatabase
 import com.prism.quicklens.di.AppModule
 import com.prism.quicklens.storage.PrismCache
 import com.prism.quicklens.ml.ScanEngine
-import com.prism.quicklens.network.RealPrismApi
-import com.prism.quicklens.network.PrismServerConfig
 import com.prism.quicklens.model.ContentType
 import com.prism.quicklens.model.OverallState
 import com.prism.quicklens.model.RiskLevel
@@ -561,31 +558,10 @@ class MainActivity : AppCompatActivity() {
         showAnalysisProgress(text)
         coroutineScope.launch {
             try {
-                // The offline model always runs first and remains the source of scam-risk scoring.
+                // The bundled English scam-signal model runs locally and is the source of record.
                 val contentType = if (currentImageUri != null) ContentType.IMAGE else ContentType.TEXT
-                val localResult = withContext(Dispatchers.Default) {
+                val result = withContext(Dispatchers.Default) {
                     AppModule.engine().analyzeText(text).copy(contentType = contentType)
-                }
-
-                // Online lookup is opt-in and only adds published references. It never overrides
-                // the local risk score or labels a claim true/false based on a publisher rating.
-                val settings = AppModule.settings().loadSettings()
-                val localServerUrl = PrismServerConfig.get(this@MainActivity)
-                val result = if (settings.onlineVerificationEnabled && localServerUrl.isNotBlank()) {
-                    try {
-                        RealPrismApi(localServerUrl).analyzeText(localResult, text)
-                    } catch (_: Exception) {
-                        localResult.copy(
-                            claimVerification = com.prism.quicklens.model.ClaimVerificationResult(
-                                status = com.prism.quicklens.model.ClaimVerificationStatus.UNAVAILABLE,
-                                evidence = listOf("Online fact-check lookup is unavailable. The local assessment is still shown."),
-                            ),
-                            evidenceSummary = localResult.evidenceSummary +
-                                " Online fact-check lookup was unavailable; no online conclusion was made.",
-                        )
-                    }
-                } else {
-                    localResult
                 }
 
                 currentScanResult = result
@@ -595,7 +571,7 @@ class MainActivity : AppCompatActivity() {
                 if (!isFinishing && !isDestroyed) {
                     Toast.makeText(
                         this@MainActivity,
-                        "The local scan could not be completed. Please try again.",
+                        "The on-device scan could not be completed. Please try again.",
                         Toast.LENGTH_LONG
                     ).show()
                     showOcrPreview(text)
@@ -611,7 +587,7 @@ class MainActivity : AppCompatActivity() {
 
         view.findViewById<TextView>(R.id.tvProgressTitle).text = "Assessing scam signals"
         view.findViewById<TextView>(R.id.tvProgressSubtitle).text =
-            "The English scam-signal model runs locally first. Optional published fact-check lookup runs only when enabled in Settings."
+            "The bundled English scam-signal model runs entirely on this device. No server or API key is used."
 
         view.findViewById<Button>(R.id.btnCancelScan).setOnClickListener {
             showOcrPreview(text)
@@ -843,115 +819,18 @@ class MainActivity : AppCompatActivity() {
 
         val btnDone = view.findViewById<Button>(R.id.btnSettingsDone)
         val btnClearHistory = view.findViewById<Button>(R.id.btnClearHistory)
-        val switchOnline = view.findViewById<Switch>(R.id.switchOnlineVerification)
-        val tvOnlineStatus = view.findViewById<TextView>(R.id.tvOnlineVerificationStatus)
         val switchLens = view.findViewById<Switch>(R.id.switchFloatingLens)
-        val etServerUrl = view.findViewById<EditText>(R.id.etPrismServerUrl)
-        val tvServerStatus = view.findViewById<TextView>(R.id.tvPrismServerStatus)
-        val btnSaveServer = view.findViewById<Button>(R.id.btnSavePrismServer)
-        val btnTestServer = view.findViewById<Button>(R.id.btnTestPrismServer)
 
         btnDone.setOnClickListener { showHome() }
         btnClearHistory.setOnClickListener {
             coroutineScope.launch {
                 withContext(Dispatchers.IO) {
-                    try {
+                    runCatching {
                         val db = AppDatabase.getDatabase(applicationContext)
                         db.scanDao().deleteAllScans()
-                    } catch (e: Exception) {
-                        // Ignore
                     }
                 }
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MainActivity, "Scan history cleared.", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        val savedServerUrl = PrismServerConfig.get(this)
-        etServerUrl.setText(savedServerUrl)
-        tvServerStatus.text = if (savedServerUrl.isBlank()) {
-            "No local server connected. Offline text checks still work; full image/video forensics will be unavailable."
-        } else {
-            "Saved server: " + savedServerUrl
-        }
-
-        btnSaveServer.setOnClickListener {
-            val entered = etServerUrl.text.toString().trim().trimEnd('/')
-            if (entered.isNotBlank() &&
-                !entered.startsWith("http://", ignoreCase = true) &&
-                !entered.startsWith("https://", ignoreCase = true)
-            ) {
-                tvServerStatus.text = "Enter a complete URL beginning with http:// or https://."
-                return@setOnClickListener
-            }
-            PrismServerConfig.save(this, entered)
-            val configured = entered.isNotBlank()
-            switchOnline.isEnabled = configured
-            tvOnlineStatus.text = if (configured) {
-                "Optional published fact-check lookup is available through your connected local PRISM server."
-            } else {
-                "No server connected. Offline text scoring remains available."
-            }
-            tvServerStatus.text = if (configured) {
-                "Saved. Keep your phone and computer on the same Wi-Fi, then test the connection."
-            } else {
-                "Local server address cleared. Offline mode is active."
-            }
-        }
-
-        btnTestServer.setOnClickListener {
-            val entered = etServerUrl.text.toString().trim().trimEnd('/')
-            if (entered.isBlank()) {
-                tvServerStatus.text = "Enter your computer's local server URL first."
-            } else {
-                tvServerStatus.text = "Checking local server…"
-                coroutineScope.launch {
-                    val message = withContext(Dispatchers.IO) {
-                        runCatching {
-                            val connection = java.net.URL(entered + "/health")
-                                .openConnection() as java.net.HttpURLConnection
-                            try {
-                                connection.connectTimeout = 4000
-                                connection.readTimeout = 4000
-                                connection.requestMethod = "GET"
-                                val code = connection.responseCode
-                                val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                                if (code !in 200..299 || !body.contains("status")) {
-                                    error("Server returned HTTP " + code)
-                                }
-                                "Connected. PRISM API health check passed."
-                            } finally {
-                                connection.disconnect()
-                            }
-                        }.getOrElse {
-                            "Connection failed: " + (it.localizedMessage ?: "check the URL and Wi-Fi")
-                        }
-                    }
-                    if (!isFinishing && !isDestroyed) tvServerStatus.text = message
-                }
-            }
-        }
-
-        val onlineConfigured = savedServerUrl.isNotBlank()
-        switchOnline.isEnabled = onlineConfigured
-        tvOnlineStatus.text = if (onlineConfigured) {
-            "Optional published fact-check lookup uses your local PRISM API when enabled."
-        } else {
-            "No local API connected. Offline scam-signal assessment still works."
-        }
-        var applyingOnlineState = true
-        coroutineScope.launch {
-            val enabled = AppModule.settings().loadSettings().onlineVerificationEnabled
-            switchOnline.isEnabled = onlineConfigured
-            switchOnline.isChecked = onlineConfigured && enabled
-            applyingOnlineState = false
-        }
-        switchOnline.setOnCheckedChangeListener { _, isChecked ->
-            if (applyingOnlineState) return@setOnCheckedChangeListener
-            coroutineScope.launch {
-                AppModule.settings().setOnlineVerificationEnabled(isChecked)
+                Toast.makeText(this@MainActivity, "Scan history cleared.", Toast.LENGTH_SHORT).show()
             }
         }
 

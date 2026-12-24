@@ -12,6 +12,8 @@ on:
       - "docs/**"
       - "reports/**"
       - "README.md"
+      - "site/**"
+      - "docs/MODEL_CARD_ON_DEVICE.md"
       - ".github/workflows/prism-android-ci.yml"
   pull_request:
     branches:
@@ -22,6 +24,8 @@ on:
       - "docs/**"
       - "reports/**"
       - "README.md"
+      - "site/**"
+      - "docs/MODEL_CARD_ON_DEVICE.md"
       - ".github/workflows/prism-android-ci.yml"
   workflow_dispatch:
 
@@ -36,8 +40,6 @@ jobs:
   android:
     name: Build, test, lint, and package APK
     runs-on: ubuntu-latest
-    env:
-      ORG_GRADLE_PROJECT_PRISM_API_BASE_URL: ${{ vars.PRISM_API_BASE_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -53,6 +55,12 @@ jobs:
         with:
           gradle-version: "8.2"
 
+      - name: Cache pinned on-device image model
+        uses: actions/cache@v4
+        with:
+          path: apps/android/PRISMQuickLens/app/src/main/assets/prism_ai_image_detector.tflite
+          key: prism-image-detector-bd7fe53-tflite-v1
+
       - name: Run unit tests, lint, and build debug APK
         working-directory: apps/android/PRISMQuickLens
         run: gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug --stacktrace
@@ -66,7 +74,7 @@ jobs:
           retention-days: 14
 
   backend:
-    name: Test FastAPI local media pipeline
+    name: Test retained API prototype (not packaged in Android)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

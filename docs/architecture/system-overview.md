@@ -1,20 +1,46 @@
-# PRISM architecture notes
+# PRISM QuickLens — on-device architecture
 
-Start with a modular monolith: API transport and trust evaluation are separate packages in one service deployment. This keeps the hackathon build straightforward while preserving a boundary for later service separation.
+The Android application is the inference runtime. No server participates in the media scan path.
 
-```text
-Android / iOS
-    -> versioned API
-        -> input validation and normalization
-        -> trust engine
-            -> deterministic checks
-            -> optional local model adapter
-            -> score calibration and explanation assembly
-        -> structured assessment response
-```
+    User selects media / approves one screen frame
+                        |
+                        v
+           Android media decoder (local)
+              |                    |
+              v                    v
+          TFLite model         ML Kit bundled OCR
+          (image/frame)              |
+              |                     v
+              |            English scam-signal model
+              |                     |
+              +----------+----------+
+                         |
+                         v
+          Evidence report with explicit limits
+                         |
+                         v
+              Local scan history only
 
-The trust engine should accept normalized content and return typed signals. It should not own HTTP concerns, user interface copy, or data collection policy. API handlers should not implement scoring logic. A model adapter should expose a stable inference interface and report its version and availability.
+## Runtime components
 
-The initial system should avoid fetching arbitrary URLs. If URL reputation or source verification becomes a required playbook feature, design a constrained provider interface with allowlists, timeouts, response-size limits, and explicit offline behavior.
+| Component | Runtime | Role |
+|---|---|---|
+| OfflineImageDetector | TensorFlow Lite Android runtime | Experimental single-image fake-like score |
+| PrismMultimodalActivity | Android / MediaMetadataRetriever | Image decode and up to six video keyframes |
+| ML Kit Text Recognition | Bundled on-device model | OCR on selected images and sampled frames |
+| ScanEngine | Kotlin + scam_model.json asset | English scam-signal screening |
+| Scan history | Room local database | Stores text preview and summary, not media attachment |
 
-See [the delivery roadmap](../roadmap/backend-and-ml-roadmap.md) for phases and acceptance criteria. Confirm this design against the hackathon playbook before locking the scope.
+## Image model contract
+
+The bundled upstream model accepts a 128×128 RGB float tensor normalized to [0, 1]. Its single output is documented as the real-class score. PRISM converts this to an experimental fake-like score as 1 minus realScore. The output is not calibrated and the upstream card warns of fake-class bias. There is no binary "genuine" verdict in this architecture.
+
+## Video contract
+
+Up to six evenly spaced keyframes are sampled from the first 90 seconds. The image classifier is applied to each keyframe. Average and range are surfaced as a frame screening summary only. It is not valid to call this a temporal video classifier or a face-swap detector.
+
+## Network boundary
+
+The Android manifest declares no Internet or network-state permission. No server URL, network client, API key or media upload is part of the Android runtime.
+
+The services/api/ directory remains as a separate research prototype for backend experimentation; it is not referenced by the Android app. The site/ directory is a static GitHub Pages website and is not a model host.

@@ -20,7 +20,6 @@ class SettingsDataStore(private val context: Context) {
 
     private companion object {
         val OFFLINE_MODE_ENABLED = booleanPreferencesKey("offline_mode_enabled")
-        val ONLINE_VERIFICATION_ENABLED = booleanPreferencesKey("online_verification_enabled")
         val FLOATING_LENS_ENABLED = booleanPreferencesKey("floating_lens_enabled")
         val LANGUAGE = stringPreferencesKey("language")
         val CAPTURE_PERMISSION_EXPLAINED = booleanPreferencesKey("capture_permission_explained")
@@ -30,7 +29,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun saveSettings(settings: AppSettings) {
         context.prismSettingsDataStore.edit { preferences ->
             preferences[OFFLINE_MODE_ENABLED] = settings.offlineModeEnabled
-            preferences[ONLINE_VERIFICATION_ENABLED] = settings.onlineVerificationEnabled
             preferences[FLOATING_LENS_ENABLED] = settings.floatingLensEnabled
             preferences[LANGUAGE] = settings.language
             preferences[CAPTURE_PERMISSION_EXPLAINED] = settings.capturePermissionExplained
@@ -45,7 +43,6 @@ class SettingsDataStore(private val context: Context) {
         }
         return AppSettings(
             offlineModeEnabled = preferences[OFFLINE_MODE_ENABLED] ?: true,
-            onlineVerificationEnabled = preferences[ONLINE_VERIFICATION_ENABLED] ?: false,
             floatingLensEnabled = preferences[FLOATING_LENS_ENABLED] ?: false,
             language = preferences[LANGUAGE] ?: "en",
             capturePermissionExplained = preferences[CAPTURE_PERMISSION_EXPLAINED] ?: false,
@@ -71,10 +68,6 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setOfflineModeEnabled(enabled: Boolean) {
         context.prismSettingsDataStore.edit { it[OFFLINE_MODE_ENABLED] = enabled }
-    }
-
-    suspend fun setOnlineVerificationEnabled(enabled: Boolean) {
-        context.prismSettingsDataStore.edit { it[ONLINE_VERIFICATION_ENABLED] = enabled }
     }
 
     suspend fun setLanguage(language: String) {
