@@ -8,20 +8,21 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
+fun isValidPrismDetectorModel(file: File): Boolean {
+    if (!file.isFile || file.length() < 15_000_000L) return false
+    return FileInputStream(file).use { input ->
+        input.skip(4)
+        val magic = ByteArray(4)
+        input.read(magic) == 4 && String(magic, Charsets.US_ASCII) == "TFL3"
+    }
+}
+
 val prismDetectorModel = layout.projectDirectory.file("src/main/assets/prism_ai_image_detector.tflite").asFile
 val downloadPrismDetectorModel = tasks.register("downloadPrismDetectorModel") {
     outputs.file(prismDetectorModel)
+    outputs.upToDateWhen { isValidPrismDetectorModel(prismDetectorModel) }
     doLast {
-        fun isValidModel(file: File): Boolean {
-            if (!file.isFile || file.length() < 15_000_000L) return false
-            return FileInputStream(file).use { input ->
-                input.skip(4)
-                val magic = ByteArray(4)
-                input.read(magic) == 4 && String(magic, Charsets.US_ASCII) == "TFL3"
-            }
-        }
-
-        if (isValidModel(prismDetectorModel)) return@doLast
+        if (isValidPrismDetectorModel(prismDetectorModel)) return@doLast
         prismDetectorModel.parentFile?.mkdirs()
         val temporary = File(prismDetectorModel.parentFile, prismDetectorModel.name + ".download")
         val modelUrl = URL(
@@ -36,7 +37,7 @@ val downloadPrismDetectorModel = tasks.register("downloadPrismDetectorModel") {
             connection.getInputStream().use { input ->
                 temporary.outputStream().buffered().use { output -> input.copyTo(output) }
             }
-            check(isValidModel(temporary)) {
+            check(isValidPrismDetectorModel(temporary)) {
                 "Downloaded PRISM TFLite model is incomplete or is not a TFLite FlatBuffer."
             }
             prismDetectorModel.delete()
