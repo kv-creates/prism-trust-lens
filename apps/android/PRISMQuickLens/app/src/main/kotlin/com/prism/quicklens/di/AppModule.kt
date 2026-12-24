@@ -11,13 +11,14 @@ object AppModule {
     private lateinit var appContext: Context
     private lateinit var scanEngine: ScanEngine
     private lateinit var settingsDataStore: SettingsDataStore
-    private lateinit var prismApi: PrismApi
+    private var prismApi: PrismApi? = null
 
     fun init(context: Context) {
         appContext = context.applicationContext
         settingsDataStore = SettingsDataStore(context)
         scanEngine = ScanEngine(context)
-        prismApi = ApiClient.create()
+        // The offline app must initialize even when no backend URL is configured.
+        prismApi = ApiClient.createOrNull()
     }
 
     fun context(): Context = appContext
@@ -26,6 +27,6 @@ object AppModule {
 
     fun settings(): SettingsDataStore = settingsDataStore
 
-    fun api(): PrismApi = prismApi
+    fun api(): PrismApi? = prismApi
 }
 
