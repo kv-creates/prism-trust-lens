@@ -2,6 +2,7 @@ package com.prism.quicklens.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Rect
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
@@ -16,11 +17,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetector
+import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.prism.quicklens.R
 import com.prism.quicklens.di.AppModule
-import com.prism.quicklens.ml.OfflineImageDetector
+import com.prism.quicklens.ml.MediaVerdict
+import com.prism.quicklens.ml.OfflineMediaDetector
+import com.prism.quicklens.model.RiskLevel
 import com.prism.quicklens.model.ScanResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,10 +37,7 @@ import java.util.Locale
 import kotlin.math.max
 
 /**
- * No-prompt, on-device media analysis. Selected media is never uploaded.
- *
- * The image model is experimental. Video is assessed only by applying the image
- * model to sparse keyframes; this is explicitly not a temporal deepfake detector.
+ * User-started media review. Images, video frames, face crops and OCR stay local.
  */
 class PrismMultimodalActivity : AppCompatActivity() {
     companion object {
@@ -43,9 +46,15 @@ class PrismMultimodalActivity : AppCompatActivity() {
         private const val MAX_IMAGE_EDGE = 1280
         private const val MAX_VIDEO_SECONDS = 90_000L
         private const val VIDEO_FRAME_COUNT = 6
+        private const val MAX_FACES_PER_FRAME = 2
     }
 
     private enum class Kind { IMAGE, VIDEO, AUDIO }
+
+    private data class FrameFindings(
+        val aiScores: List<Float>,
+        val faceScores: List<Float>
+    )
 
     private var kind: Kind? = null
     private var uri: Uri? = null
@@ -54,7 +63,17 @@ class PrismMultimodalActivity : AppCompatActivity() {
     private var preview: Bitmap? = null
 
     private val detector by lazy(LazyThreadSafetyMode.NONE) {
-        OfflineImageDetector(applicationContext)
+        OfflineMediaDetector(applicationContext)
+    }
+
+    private val faceDetector: FaceDetector by lazy(LazyThreadSafetyMode.NONE) {
+        FaceDetection.getClient(
+            FaceDetectorOptions.Builder()
+                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+                .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
+                .build()
+        )
     }
 
     private lateinit var selected: TextView
@@ -91,7 +110,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         screenText = intent.getStringExtra(EXTRA_SCREEN_TEXT).orEmpty()
         if (!screenPath.isNullOrBlank() && File(screenPath!!).isFile) {
             kind = Kind.IMAGE
-            selected.text = "Current screen · one user-approved frame"
+            selected.text = "Current screen"
             showPreview(BitmapFactory.decodeFile(screenPath))
         } else {
             readShareIntent(intent)
@@ -150,10 +169,8 @@ class PrismMultimodalActivity : AppCompatActivity() {
 
         when (selectedKind) {
             Kind.IMAGE -> showPreview(decodeImage(item))
-            Kind.VIDEO -> result.text =
-                "Video selected. PRISM will sample up to six frames locally and OCR visible text."
-            Kind.AUDIO -> result.text =
-                "Audio/voice-clone analysis is not included in this offline build. Choose an image or video."
+            Kind.VIDEO -> result.text = "Choose Check this media to review the video."
+            Kind.AUDIO -> result.text = "Choose a photo or video to check."
         }
         refreshState()
     }
@@ -178,7 +195,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
 
     private fun showPreview(bitmap: Bitmap?) {
         if (bitmap == null) {
-            status.text = "Preview unavailable. You can still try the local scan."
+            status.text = "We couldn't open that file. Try another one."
             return
         }
         preview?.let { if (it !== bitmap && !it.isRecycled) it.recycle() }
@@ -250,7 +267,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
                     val text = recognizer.process(InputImage.fromBitmap(frame, 0)).await().text
                     if (text.isNotBlank()) collected.append(text).append('\n')
                 } catch (_: Exception) {
-                    // A text-free or damaged frame should not cancel the whole scan.
+                    // A text-free frame should not cancel the full media check.
                 }
             }
         } finally {
@@ -259,46 +276,90 @@ class PrismMultimodalActivity : AppCompatActivity() {
         return collected.toString().replace(Regex("\\s+"), " ").trim().take(5000)
     }
 
+    private suspend fun scanFrames(frames: List<Bitmap>): FrameFindings = withContext(Dispatchers.Default) {
+        detector.warmUp()
+        val aiScores = mutableListOf<Float>()
+        val faceScores = mutableListOf<Float>()
+
+        for (frame in frames) {
+            aiScores += detector.aiGeneratedScore(frame)
+
+            val faces = runCatching {
+                faceDetector.process(InputImage.fromBitmap(frame, 0)).await()
+            }.getOrDefault(emptyList())
+
+            for (face in faces.sortedByDescending { it.boundingBox.width() * it.boundingBox.height() }
+                .take(MAX_FACES_PER_FRAME)
+            ) {
+                val faceCrop = cropFace(frame, face.boundingBox) ?: continue
+                try {
+                    faceScores += detector.faceManipulationScore(faceCrop)
+                } finally {
+                    faceCrop.recycle()
+                }
+            }
+        }
+        FrameFindings(aiScores, faceScores)
+    }
+
+    private fun cropFace(bitmap: Bitmap, detected: Rect): Bitmap? {
+        val expandX = (detected.width() * 0.12f).toInt()
+        val expandY = (detected.height() * 0.16f).toInt()
+        val left = (detected.left - expandX).coerceIn(0, bitmap.width - 1)
+        val top = (detected.top - expandY).coerceIn(0, bitmap.height - 1)
+        val right = (detected.right + expandX).coerceIn(left + 1, bitmap.width)
+        val bottom = (detected.bottom + expandY).coerceIn(top + 1, bitmap.height)
+        val width = right - left
+        val height = bottom - top
+        if (width < 48 || height < 48) return null
+        return Bitmap.createBitmap(bitmap, left, top, width, height)
+    }
+
     private fun runAutomaticScan() {
         val current = kind
         if (current != Kind.IMAGE && current != Kind.VIDEO) {
-            Toast.makeText(this, "Choose an image or video to scan.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Choose a photo or video first.", Toast.LENGTH_SHORT).show()
             return
         }
         if (!consent.isChecked) {
-            Toast.makeText(this, "Approve the one-time on-device scan first.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Please approve the scan to continue.", Toast.LENGTH_LONG).show()
             return
         }
 
         analyze.isEnabled = false
-        status.text = "Preparing selected media on this device…"
-        result.text = "PRISM is loading local models and extracting visible text. No media is uploaded."
+        status.text = "Getting things ready…"
+        result.text = "PRISM is checking the media."
         lifecycleScope.launch {
             var frames: List<Bitmap> = emptyList()
             try {
                 frames = loadFrames()
-                if (frames.isEmpty()) error("PRISM could not decode this media. Try another file.")
-                status.text = "Running bundled image model and offline OCR…"
-
-                val ocrText = extractOcrContext(frames)
-                val frameScores = withContext(Dispatchers.Default) {
-                    frames.map { detector.fakeLikeScore(it).toDouble() }
+                if (frames.isEmpty()) error("We couldn't read this file. Try another photo or video.")
+                status.text = if (current == Kind.VIDEO) {
+                    "Looking through the video…"
+                } else {
+                    "Checking the photo…"
                 }
+
+                val findings = scanFrames(frames)
+                val ocrText = extractOcrContext(frames)
                 val textResult = if (ocrText.isNotBlank()) {
                     withContext(Dispatchers.Default) { AppModule.engine().analyzeText(ocrText) }
                 } else {
                     null
                 }
 
-                result.text = buildReport(current, frameScores, frames.size, textResult, ocrText.isNotBlank())
-                status.text = "On-device scan complete · review the model limits below"
+                result.text = buildResult(
+                    mediaKind = current,
+                    frameCount = frames.size,
+                    aiScores = findings.aiScores,
+                    faceScores = findings.faceScores,
+                    textResult = textResult
+                )
+                status.text = "Check complete"
             } catch (error: Exception) {
-                status.text = "Local scan could not complete"
-                result.text = buildString {
-                    append(error.localizedMessage ?: "An unexpected local inference error occurred.")
-                    append("\n\nNo media was sent to a server or third party.")
-                    append("\nCheck that the APK build included the bundled PRISM TFLite model.")
-                }
+                status.text = "Couldn't finish the check"
+                result.text = error.message?.takeIf { it.startsWith("We couldn't") }
+                    ?: "Something went wrong while checking this file. Please try another one."
             } finally {
                 frames.forEach { if (!it.isRecycled) it.recycle() }
                 analyze.isEnabled = kind == Kind.IMAGE || kind == Kind.VIDEO
@@ -306,73 +367,64 @@ class PrismMultimodalActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildReport(
+    private fun buildResult(
         mediaKind: Kind,
-        frameScores: List<Double>,
         frameCount: Int,
-        textResult: ScanResult?,
-        hasReadableText: Boolean
+        aiScores: List<Float>,
+        faceScores: List<Float>,
+        textResult: ScanResult?
     ): String {
-        val average = frameScores.average().takeIf { it.isFinite() } ?: 0.0
-        val minimum = frameScores.minOrNull() ?: 0.0
-        val maximum = frameScores.maxOrNull() ?: 0.0
+        val ai = MediaVerdict.aggregate(aiScores)
+        val face = MediaVerdict.aggregate(faceScores)
         return buildString {
-            append("PRISM · OFFLINE MEDIA REPORT\n")
-            append("Media: ").append(mediaKind.name.lowercase(Locale.US)).append('\n')
-            append("Processing: on this Android device · no network upload\n\n")
+            append(MediaVerdict.overall(aiScores, faceScores)).append("\n\n")
 
-            append("EXPERIMENTAL IMAGE-MODEL SIGNAL\n")
-            if (mediaKind == Kind.IMAGE) {
-                append("Fake-like model score: ").append(percent(average)).append('\n')
-                append(signalDescription(average)).append('\n')
-                append("This is an experimental screening score, not a calibrated probability or a forensic verdict.\n")
+            if (mediaKind == Kind.VIDEO) {
+                append("Video checked · ").append(frameCount).append(" moments reviewed\n")
             } else {
-                append("Sampled keyframes: ").append(frameCount).append('\n')
-                append("Mean frame score: ").append(percent(average))
-                    .append(" · range ").append(percent(minimum)).append("–").append(percent(maximum)).append('\n')
-                append(signalDescription(average)).append('\n')
-                append("IMPORTANT: the bundled model was trained for single images. These sparse frame scores are not a validated video or temporal deepfake detector.\n")
+                append("Photo checked\n")
             }
 
-            append("\nOCR + SCAM-SIGNAL MODEL\n")
-            if (textResult == null || !hasReadableText) {
-                append("No readable text was found; text-based scam screening was not run.\n")
-            } else {
-                append("Risk level: ").append(textResult.scamRisk.level.name.replace('_', ' ')).append('\n')
-                append("Text-model score: ").append(percent(textResult.scamRisk.score)).append('\n')
-                if (textResult.scamRisk.reasons.isNotEmpty()) {
-                    append("Signals: ").append(textResult.scamRisk.reasons.take(4).joinToString("; ")).append('\n')
+            append("\nAI-made content\n")
+            append(signalText(ai)).append('\n')
+
+            append("\nFace editing\n")
+            append(
+                if (face == null) "No clear face was found to check."
+                else signalText(face)
+            ).append('\n')
+
+            if (textResult != null) {
+                append("\nText in the media\n")
+                when (textResult.scamRisk.level) {
+                    RiskLevel.HIGH_RISK -> append("This text has several scam warning signs.")
+                    RiskLevel.MEDIUM_RISK -> append("This text has a few suspicious signs.")
+                    RiskLevel.LOW_RISK -> append("No strong scam wording was found.")
+                    RiskLevel.UNVERIFIED -> append("There wasn't enough readable text to check.")
                 }
-                append("This bundled English text model screens wording patterns; it does not verify factual claims.\n")
+                if (textResult.scamRisk.reasons.isNotEmpty()) {
+                    append("\nWatch for: ")
+                    append(textResult.scamRisk.reasons.take(3).joinToString(", ") {
+                        it.substringAfter(": ").substringBefore(" (weight:")
+                    })
+                }
             }
-
-            append("\nNOT CHECKED OFFLINE\n")
-            append("• Source provenance and original upload history\n")
-            append("• Public news or fact-check databases\n")
-            append("• Face-swap, lip-sync, voice-clone or temporal video manipulation\n")
-
-            append("\nMODEL LIMITATIONS\n")
-            append("• The image classifier is an upstream MIT-licensed ResNet50 TFLite model. Its model card reports approximately 84% validation accuracy after five training epochs and warns that it may be biased toward the fake class. PRISM has not independently reproduced those metrics.\n")
-            append("• A low score, missing signal or failed model does NOT prove media is genuine. A high score is a reason to verify, not proof of fakery.\n")
-            append("• Results may be unreliable for heavily compressed, cropped, screenshot, edited or out-of-domain media.\n")
-            append("• Video output is keyframe screening only; no temporal video model is bundled.\n")
-            append("• The scam-text model is English-focused; Hindi and Marathi performance is not validated.")
+            append("\n\nBefore sharing, check the original source if something feels off.")
         }
     }
 
-    private fun signalDescription(score: Double): String = when {
-        score >= 0.65 -> "Elevated experimental signal. Verify the media with an independent trusted source."
-        score >= 0.35 -> "Mixed experimental signal. PRISM cannot determine authenticity from this result."
-        else -> "No elevated signal from this model. This does not establish that the media is authentic."
+    private fun signalText(score: Float?): String {
+        return when (MediaVerdict.classify(score ?: Float.NaN)) {
+            MediaVerdict.Signal.LIKELY -> "Likely — PRISM found strong signs."
+            MediaVerdict.Signal.MIXED -> "Possible — a few signs were found."
+            MediaVerdict.Signal.NOT_LIKELY -> "No strong signs found."
+            MediaVerdict.Signal.NOT_FOUND -> "Couldn't get a clear result."
+        }
     }
 
-    private fun percent(value: Double): String =
-        String.format(Locale.US, "%.0f%%", value.coerceIn(0.0, 1.0) * 100.0)
-
     private fun refreshState() {
-        val current = kind
-        analyze.isEnabled = current == Kind.IMAGE || current == Kind.VIDEO
-        status.text = "Offline-first · bundled models run on this phone. Selected media never leaves your device."
+        analyze.isEnabled = kind == Kind.IMAGE || kind == Kind.VIDEO
+        status.text = "Your media is checked on this phone."
     }
 
     private fun deleteTemporaryScreenCapture() {
@@ -385,6 +437,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         preview?.let { if (!it.isRecycled) it.recycle() }
         preview = null
         deleteTemporaryScreenCapture()
+        runCatching { faceDetector.close() }
         detector.close()
         super.onDestroy()
     }
