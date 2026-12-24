@@ -14,7 +14,6 @@ from .config import settings
 from .factcheck import FactCheckUnavailable, GoogleFactCheckClient
 from .schemas import AnalyzeRequest, AnalyzeResponse, ClaimCheck, MediaAuthenticity, Risk, RiskSignal
 from .forensics.runtime import ForensicsUnavailable, engine as forensics_engine
-from .forensics.cloud_understanding import CloudUnderstandingUnavailable, GeminiCloudUnderstanding
 from .forensics.websearch import CloudVisionWebSearch, VisualSearchUnavailable
 from .forensics.sightengine import SightengineClient, SightengineUnavailable
 from .forensics.provenance import IsGenAIClient, ProvenanceUnavailable
@@ -26,7 +25,6 @@ logger = logging.getLogger("prism.api")
 app = FastAPI(title="PRISM QuickLens API", version="2.1.0")
 factcheck_client = GoogleFactCheckClient(settings.factcheck_api_key, settings.factcheck_timeout_seconds)
 visual_search_client = CloudVisionWebSearch(settings.vision_api_key, settings.vision_timeout_seconds)
-cloud_understanding = GeminiCloudUnderstanding(settings.gemini_api_key, settings.gemini_model, settings.gemini_timeout_seconds, settings.max_cloud_inline_bytes)
 sightengine_client = SightengineClient(settings.sightengine_api_user, settings.sightengine_api_secret, settings.sightengine_timeout_seconds)
 provenance_client = IsGenAIClient()
 gdelt_search = GDELTSearch()
@@ -38,7 +36,6 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "forensics_models": "ready" if forensics_engine.ready else "unavailable",
         "visual_web_search": "configured" if visual_search_client.configured else "not_configured",
-        "cloud_multimodal_understanding": "configured" if cloud_understanding.configured else "not_configured",
         "specialist_media_detection": "configured" if sightengine_client.configured else "not_configured",
     }
 
@@ -64,7 +61,6 @@ async def capabilities() -> dict[str, Any]:
         },
         "private_provenance_check": {"provider": "isGenAI", "api_key_required": False, "scope": "C2PA/metadata/known-copy evidence; not a deepfake classifier"},
         "public_news_search": {"provider": "GDELT DOC 2.0", "api_key_required": False, "scope": "Monitored public-news sources, not the whole web"},
-        "cloud_multimodal_understanding": {"configured": cloud_understanding.configured, "provider": "Google Gemini API", "model": settings.gemini_model, "supported_media": ["image", "video"]},
         "video_search_mode": "sampled_keyframes_only",
         "privacy": {
             "explicit_consent_required": True,
@@ -323,10 +319,14 @@ async def automatic_media_scan(
         scan["public_news"] = {"status": "skipped", "reason": "No readable claim text was extracted from the selected media.", "articles": []}
         scan["published_fact_checks"] = {"status": "skipped", "matches": []}
 
-    scores = [
-        float(specialist[key]) for key in ("ai_generated_score", "deepfake_score")
-        if specialist and isinstance(specialist.get(key), (float, int))
-    ]
+    scores = []
+    for model_result in (specialist, scan.get("local_detector")):
+        if not isinstance(model_result, dict):
+            continue
+        for key in ("ai_generated_score", "deepfake_score"):
+            value = model_result.get(key)
+            if isinstance(value, (float, int)):
+                scores.append(float(value))
     if scores:
         maximum = max(scores)
         if maximum >= 0.75:
@@ -362,36 +362,6 @@ async def automatic_media_scan(
     }
     await file.close()
     return scan
-
-
-@app.post("/v1/understand/{modality}")
-async def cloud_understand_media(
-    modality: str,
-    file: UploadFile = File(...),
-    consent: bool = Form(False),
-    prompt: str = Form("Describe the selected media, identify possible manipulation cues, and list independent verification steps."),
-) -> dict[str, Any]:
-    """Cloud multimodal fallback for devices without Gemini Nano; requires explicit consent."""
-    if modality not in {"image", "video"}:
-        raise HTTPException(status_code=404, detail="Cloud understanding supports image or video.")
-    if not consent:
-        raise HTTPException(status_code=403, detail="Explicit cloud-processing consent is required.")
-    data = await _read_upload(file)
-    mime_type = (file.content_type or "").split(";")[0].strip().lower()
-    try:
-        result = await cloud_understanding.analyze(data, mime_type, prompt)
-    except CloudUnderstandingUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=415, detail=str(exc)) from exc
-    finally:
-        await file.close()
-    return {
-        "modality": modality,
-        **result,
-        "notice": "AI-assisted visual analysis is not proof of authenticity. Verify important claims independently.",
-        "privacy": {"processed_after_explicit_consent": True, "forwarded_to": "Google Gemini API", "raw_media_retained_by_prism": False, "training_use_by_prism": False},
-    }
 
 
 @app.post("/v1/analyze", response_model=AnalyzeResponse)
