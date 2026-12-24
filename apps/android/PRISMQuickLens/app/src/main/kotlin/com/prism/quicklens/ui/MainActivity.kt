@@ -168,6 +168,13 @@ class MainActivity : AppCompatActivity() {
             ACTION_SCREEN_TEXT -> {
                 currentImageUri = null
                 showOcrPreview(intent.getStringExtra(EXTRA_SCREEN_TEXT).orEmpty())
+                // Screen capture temporarily hides the lens so it cannot appear in the frame.
+                // Restore it after OCR returns, respecting the user's saved toggle.
+                coroutineScope.launch {
+                    if (AppModule.settings().loadSettings().floatingLensEnabled) {
+                        startFloatingLensService()
+                    }
+                }
                 true
             }
             else -> false
