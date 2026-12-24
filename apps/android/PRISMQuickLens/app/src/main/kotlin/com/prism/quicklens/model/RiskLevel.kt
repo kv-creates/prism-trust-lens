@@ -26,7 +26,7 @@ enum class MediaAuthenticityStatus {
 }
 
 enum class ClaimVerificationStatus {
-    NOT_CHECKED, SUPPORTED, CONTRADICTED, MISLEADING, UNVERIFIABLE
+    NOT_CHECKED, MATCHES_FOUND, NO_MATCH, UNAVAILABLE, SUPPORTED, CONTRADICTED, MISLEADING, UNVERIFIABLE
 }
 
 enum class ProvenanceStatus {
