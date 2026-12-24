@@ -233,3 +233,16 @@ def test_gpttrace_uses_publisher_thresholds_and_logit_semantics():
     assert result["ai_at_served"] is True
     assert result["ai_at_balanced"] is True
     assert result["logits_are_probabilities"] is False
+
+def test_gdelt_query_redacts_contact_and_account_identifiers():
+    from app.forensics.news_search import GDELTSearch
+
+    query = GDELTSearch._query(
+        "Breaking news about a bank fraud claim. Contact victim@example.com "
+        "or +91 98765 43210. Reference account 123456789012. Authorities investigate."
+    )
+    assert "victim" not in query
+    assert "example" not in query
+    assert "98765" not in query
+    assert "123456789012" not in query
+    assert "authorities" in query.lower()
