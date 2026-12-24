@@ -53,6 +53,88 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:text="YOUR LOCAL AI SERVER"
+                android:textColor="@color/primary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.12" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:text="Run PRISM on your own computer for free. Keep both devices on the same Wi-Fi and enter the local address printed by the start script (example: http://192.168.1.5:8000). No cloud account or API key is needed."
+                android:textColor="@color/onSurfaceVariant"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+
+            <EditText
+                android:id="@+id/etPrismServerUrl"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_prism_option"
+                android:hint="http://192.168.1.5:8000"
+                android:inputType="textUri"
+                android:singleLine="true"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/onSurface"
+                android:textColorHint="@color/onSurfaceVariant"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvPrismServerStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:text="No local server connected."
+                android:textColor="@color/onSurfaceVariant"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnTestPrismServer"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_prism_option"
+                    android:text="Test connection"
+                    android:textAllCaps="false"
+                    android:textColor="@color/onSurface"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnSavePrismServer"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="5dp"
+                    android:background="@drawable/bg_prism_primary"
+                    android:text="Save server"
+                    android:textAllCaps="false"
+                    android:textColor="@color/onPrimary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_prism_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="11dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:text="ONLINE EVIDENCE"
                 android:textColor="@color/primary"
                 android:textSize="10sp"
