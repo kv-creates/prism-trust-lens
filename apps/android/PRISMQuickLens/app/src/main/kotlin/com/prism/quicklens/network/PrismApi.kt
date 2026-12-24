@@ -1,170 +1,186 @@
 package com.prism.quicklens.network
 
 import com.google.gson.Gson
-import com.prism.quicklens.model.OverallState
-import com.prism.quicklens.model.ScanResult
-import com.prism.quicklens.model.MediaAuthenticityStatus
-import com.prism.quicklens.model.ClaimVerificationStatus
-import com.prism.quicklens.model.MediaAuthenticityResult
+import com.prism.quicklens.BuildConfig
 import com.prism.quicklens.model.ClaimVerificationResult
-import com.prism.quicklens.model.ContentType
-import com.prism.quicklens.model.ProvenanceResult
-import com.prism.quicklens.model.ProvenanceStatus
-import com.prism.quicklens.model.RiskLevel
-import com.prism.quicklens.model.ScamRiskAssessment
+import com.prism.quicklens.model.ClaimVerificationStatus
+import com.prism.quicklens.model.ScanResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.charset.StandardCharsets
 
-data class VerifyRequest(
-    val schema_version: String = "1.0",
-    val request_id: String,
-    val input_type: String,
-    val extracted_text: String,
-    val language_hint: String = "auto",
-    val include_web_verification: Boolean = false,
-)
-
-data class ScamRiskResponse(
+/**
+ * Request/response DTOs match services/api/app/schemas.py.
+ * Raw text is sent only when the user enables the optional online fact-check setting.
+ */
+data class ClientRiskPayload(
     val label: String,
-    val score: Double,
-    val reasons: List<String> = emptyList(),
+    val signals: List<String> = emptyList(),
 )
 
-data class ClaimVerificationResponse(
-    val status: String,
-    val evidence: List<String> = emptyList(),
+data class AnalyzeRequest(
+    val schema_version: String = "1.0",
+    val scan_id: String,
+    val text: String,
+    val language: String = "en",
+    val mode: String = "online",
+    val client_risk: ClientRiskPayload,
 )
 
-data class MediaAuthenticityResponse(
-    val status: String,
+data class ApiRiskSignal(
+    val code: String = "",
+    val explanation: String = "",
 )
 
-data class VerifyResponse(
-    val schema_version: String,
-    val request_id: String,
-    val overall_status: String,
-    val scam_risk: ScamRiskResponse,
-    val claim_verification: ClaimVerificationResponse,
-    val media_authenticity: MediaAuthenticityResponse,
+data class ApiRisk(
+    val label: String = "unknown",
+    val score_internal: Double? = null,
+    val signals: List<ApiRiskSignal> = emptyList(),
+)
+
+data class ApiFactCheckMatch(
+    val title: String = "",
+    val publisher: String = "",
+    val rating: String = "",
+    val review_date: String? = null,
+    val url: String = "",
+)
+
+data class ApiClaimCheck(
+    val status: String = "unavailable",
+    val matches: List<ApiFactCheckMatch> = emptyList(),
+    val explanation: String = "",
+)
+
+data class ApiMediaAuthenticity(
+    val status: String = "not_assessed",
+    val signals: List<String> = emptyList(),
+)
+
+data class AnalyzeResponse(
+    val schema_version: String = "1.0",
+    val scan_id: String = "",
+    val risk: ApiRisk = ApiRisk(),
+    val claim_check: ApiClaimCheck = ApiClaimCheck(),
+    val media_authenticity: ApiMediaAuthenticity = ApiMediaAuthenticity(),
     val recommended_actions: List<String> = emptyList(),
     val limitations: List<String> = emptyList(),
 )
 
 interface PrismApi {
-    suspend fun verifyText(request: VerifyRequest): VerifyResponse
-    suspend fun verifyImage(request: VerifyRequest): VerifyResponse
+    suspend fun analyzeText(localResult: ScanResult, text: String): ScanResult
 }
 
 class RealPrismApi(private val baseUrl: String) : PrismApi {
     private val gson = Gson()
 
-    override suspend fun verifyText(request: VerifyRequest): VerifyResponse {
-        return verify("/api/v1/verify", request)
+    override suspend fun analyzeText(localResult: ScanResult, text: String): ScanResult {
+        val submittedText = text.trim().take(MAX_QUERY_CHARACTERS)
+        if (submittedText.isBlank()) return localResult
+
+        val request = AnalyzeRequest(
+            scan_id = localResult.contentId,
+            text = submittedText,
+            language = localResult.language.ifBlank { "en" },
+            mode = "online",
+            client_risk = ClientRiskPayload(
+                label = when (localResult.scamRisk.level.name) {
+                    "LOW_RISK" -> "low"
+                    "MEDIUM_RISK" -> "medium"
+                    "HIGH_RISK" -> "high"
+                    else -> "unknown"
+                },
+                signals = localResult.reasonCodes.take(8).map { it.take(120) },
+            ),
+        )
+        val response = postAnalyze(request)
+        return response.applyTo(localResult, text.length > submittedText.length)
     }
 
-    override suspend fun verifyImage(request: VerifyRequest): VerifyResponse {
-        return verify("/api/v1/verify", request)
-    }
-
-    private suspend fun verify(path: String, request: VerifyRequest): VerifyResponse {
+    private suspend fun postAnalyze(request: AnalyzeRequest): AnalyzeResponse {
         return withContext(Dispatchers.IO) {
-            val url = URL("$baseUrl$path")
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-            connection.setRequestProperty("Accept", "application/json")
-            connection.doOutput = true
-            connection.connectTimeout = 10000
-            connection.readTimeout = 10000
+            val connection = (URL("${baseUrl.trimEnd('/')}/v1/analyze")
+                .openConnection() as HttpURLConnection)
+            try {
+                connection.requestMethod = "POST"
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                connection.setRequestProperty("Accept", "application/json")
+                connection.connectTimeout = 8_000
+                connection.readTimeout = 8_000
+                connection.useCaches = false
+                connection.doOutput = true
 
-            val json = gson.toJson(request)
-            connection.outputStream.write(json.toByteArray(StandardCharsets.UTF_8))
-            connection.outputStream.flush()
-            connection.outputStream.close()
+                val payload = gson.toJson(request).toByteArray(Charsets.UTF_8)
+                connection.outputStream.use { it.write(payload) }
 
-            val responseCode = connection.responseCode
-            if (responseCode != 200) {
-                throw IOException("HTTP error code: $responseCode")
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    throw IOException("PRISM API returned HTTP $status")
+                }
+                gson.fromJson(body, AnalyzeResponse::class.java)
+                    ?: throw IOException("PRISM API returned an empty response")
+            } finally {
+                connection.disconnect()
             }
-
-            val inputStream = connection.inputStream
-            val reader = java.io.BufferedReader(java.io.InputStreamReader(inputStream, StandardCharsets.UTF_8))
-            val responseBody = reader.readText()
-            reader.close()
-            inputStream.close()
-            connection.disconnect()
-
-            gson.fromJson(responseBody, VerifyResponse::class.java)
         }
+    }
+
+    private companion object {
+        const val MAX_QUERY_CHARACTERS = 5_000
     }
 }
 
 object ApiClient {
-    private const val DEFAULT_BASE_URL = "http://10.0.2.2:8000"
+    fun isConfigured(): Boolean = BuildConfig.PRISM_API_BASE_URL.isNotBlank()
 
     fun create(): PrismApi {
-        return RealPrismApi(DEFAULT_BASE_URL)
+        check(isConfigured()) { "PRISM_API_BASE_URL was not configured for this build." }
+        return RealPrismApi(BuildConfig.PRISM_API_BASE_URL)
     }
 }
 
-fun VerifyResponse.toScanResult(contentId: String): ScanResult {
-    val scamLevel = when (scam_risk.label) {
-        "HIGH_RISK" -> com.prism.quicklens.model.RiskLevel.HIGH_RISK
-        "MEDIUM_RISK" -> com.prism.quicklens.model.RiskLevel.MEDIUM_RISK
-        "LOW_RISK" -> com.prism.quicklens.model.RiskLevel.LOW_RISK
-        else -> com.prism.quicklens.model.RiskLevel.UNVERIFIED
+private fun AnalyzeResponse.applyTo(local: ScanResult, queryTruncated: Boolean): ScanResult {
+    val claimStatus = when (claim_check.status) {
+        "matched" -> ClaimVerificationStatus.MATCHES_FOUND
+        "no_match" -> ClaimVerificationStatus.NO_MATCH
+        "unavailable" -> ClaimVerificationStatus.UNAVAILABLE
+        else -> ClaimVerificationStatus.NOT_CHECKED
     }
 
-    val overallState = when (overall_status) {
-        "HIGH_RISK" -> OverallState.HIGH_RISK
-        "MISLEADING_CONTRADICTED" -> OverallState.MISLEADING_CONTRADICTED
-        "EVIDENCE_SUPPORTS" -> OverallState.EVIDENCE_SUPPORTS
-        else -> OverallState.UNVERIFIED
+    val matchEvidence = claim_check.matches.take(5).map { match ->
+        buildString {
+            append(match.title.ifBlank { "Untitled fact-check" })
+            if (match.publisher.isNotBlank()) append(" — ${match.publisher}")
+            if (match.rating.isNotBlank()) append(": publisher rating “${match.rating}”")
+            if (!match.review_date.isNullOrBlank()) append(" (${match.review_date})")
+            if (match.url.isNotBlank()) append("\n${match.url}")
+        }
+    }
+    val claimEvidence = buildList {
+        if (claim_check.explanation.isNotBlank()) add(claim_check.explanation)
+        addAll(matchEvidence)
+        if (queryTruncated) add("Only the first 5,000 characters were submitted for online fact-check lookup.")
     }
 
-    val claimStatus = when (claim_verification.status) {
-        "SUPPORTED" -> com.prism.quicklens.model.ClaimVerificationStatus.SUPPORTED
-        "CONTRADICTED" -> com.prism.quicklens.model.ClaimVerificationStatus.CONTRADICTED
-        "MISLEADING" -> com.prism.quicklens.model.ClaimVerificationStatus.MISLEADING
-        "UNVERIFIABLE" -> com.prism.quicklens.model.ClaimVerificationStatus.UNVERIFIABLE
-        else -> com.prism.quicklens.model.ClaimVerificationStatus.NOT_CHECKED
-    }
+    val limitations = limitations.filter { it.isNotBlank() }
+    val summaryParts = listOf(local.evidenceSummary, claim_check.explanation) +
+        if (queryTruncated) listOf("Online lookup used only the first 5,000 characters.") else emptyList()
 
-    val mediaStatus = when (media_authenticity.status) {
-        "AUTHENTIC" -> com.prism.quicklens.model.MediaAuthenticityStatus.AUTHENTIC
-        "MANIPULATED" -> com.prism.quicklens.model.MediaAuthenticityStatus.MANIPULATED
-        "SUSPICIOUS" -> com.prism.quicklens.model.MediaAuthenticityStatus.SUSPICIOUS
-        else -> com.prism.quicklens.model.MediaAuthenticityStatus.NOT_ASSESSED
-    }
-
-    return ScanResult(
-        contentId = contentId,
-        contentType = com.prism.quicklens.model.ContentType.TEXT,
-        language = "en",
-        scamRisk = com.prism.quicklens.model.ScamRiskAssessment(
-            level = scamLevel,
-            score = scam_risk.score,
-            reasons = scam_risk.reasons,
-        ),
-        mediaAuthenticity = com.prism.quicklens.model.MediaAuthenticityResult(
-            status = mediaStatus,
-        ),
-        claimVerification = com.prism.quicklens.model.ClaimVerificationResult(
+    return local.copy(
+        // This API does not independently classify scam risk or authenticate media.
+        // Preserve the actual on-device model result as the risk source of record.
+        claimVerification = ClaimVerificationResult(
             status = claimStatus,
-            evidence = claim_verification.evidence,
+            evidence = claimEvidence,
         ),
-        provenance = com.prism.quicklens.model.ProvenanceResult(
-            status = com.prism.quicklens.model.ProvenanceStatus.NOT_CHECKED,
-        ),
-        overallState = overallState,
-        reasonCodes = scam_risk.reasons,
-        evidenceSummary = limitations.joinToString(" "),
-        recommendedActions = recommended_actions,
-        unverifiedItems = limitations,
+        mediaAuthenticity = local.mediaAuthenticity,
+        provenance = local.provenance,
+        evidenceSummary = summaryParts.filter { it.isNotBlank() }.distinct().joinToString(" "),
+        recommendedActions = (local.recommendedActions + recommended_actions).filter { it.isNotBlank() }.distinct(),
+        unverifiedItems = (local.unverifiedItems + limitations).filter { it.isNotBlank() }.distinct(),
     )
 }
