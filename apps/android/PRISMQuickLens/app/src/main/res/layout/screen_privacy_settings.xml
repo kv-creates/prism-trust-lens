@@ -38,22 +38,22 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="7dp"
             android:layout_marginBottom="18dp"
-            android:text="You decide when PRISM is visible and what stays on your device."
+            android:text="Your media stays on your phone. PRISM does not need a server, account or API key."
             android:textColor="@color/onSurfaceVariant"
             android:textSize="14sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="11dp"
             android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:padding="16dp"
-            android:layout_marginBottom="11dp">
+            android:padding="16dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="YOUR LOCAL AI SERVER"
+                android:text="ON-DEVICE INTELLIGENCE"
                 android:textColor="@color/primary"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -62,111 +62,47 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:text="Run PRISM on your own computer for free. Keep both devices on the same Wi-Fi and enter the local address printed by the start script (example: http://192.168.1.5:8000). No cloud account or API key is needed."
+                android:layout_marginTop="9dp"
+                android:text="IMAGE SCREENING  ·  Bundled TensorFlow Lite model runs on this phone. Its output is experimental and is not proof that an image is real or fake."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp"
-                android:lineSpacingExtra="2dp" />
-
-            <EditText
-                android:id="@+id/etPrismServerUrl"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_prism_option"
-                android:hint="http://192.168.1.5:8000"
-                android:inputType="textUri"
-                android:singleLine="true"
-                android:paddingHorizontal="12dp"
-                android:textColor="@color/onSurface"
-                android:textColorHint="@color/onSurfaceVariant"
-                android:textSize="13sp" />
+                android:lineSpacingExtra="3dp" />
 
             <TextView
-                android:id="@+id/tvPrismServerStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:text="No local server connected."
+                android:layout_marginTop="9dp"
+                android:text="VIDEO SCREENING  ·  PRISM samples up to six keyframes and screens each frame locally. This is not a temporal deepfake or face-swap detector."
                 android:textColor="@color/onSurfaceVariant"
-                android:textSize="11sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnTestPrismServer"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_prism_option"
-                    android:text="Test connection"
-                    android:textAllCaps="false"
-                    android:textColor="@color/onSurface"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnSavePrismServer"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="5dp"
-                    android:background="@drawable/bg_prism_primary"
-                    android:text="Save server"
-                    android:textAllCaps="false"
-                    android:textColor="@color/onPrimary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_prism_card"
-            android:orientation="vertical"
-            android:padding="16dp"
-            android:layout_marginBottom="11dp">
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ONLINE EVIDENCE"
+                android:layout_marginTop="9dp"
+                android:text="TEXT SCREENING  ·  Bundled OCR and the English scam-signal model run locally. Public fact-check and provenance lookups are not performed in offline mode."
+                android:textColor="@color/onSurfaceVariant"
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="NETWORK STATE: No internet permission · no media upload · no cloud inference."
                 android:textColor="@color/primary"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.12" />
-
-            <Switch
-                android:id="@+id/switchOnlineVerification"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Optional published fact-check lookup"
-                android:textColor="@color/onSurface" />
-
-            <TextView
-                android:id="@+id/tvOnlineVerificationStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Offline assessment is always available. Online lookup is optional and requires a configured PRISM API."
-                android:textColor="@color/onSurfaceVariant"
-                android:textSize="12sp"
-                android:lineSpacingExtra="2dp" />
+                android:textSize="11sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="11dp"
             android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:padding="16dp"
-            android:layout_marginBottom="11dp">
+            android:padding="16dp">
 
             <TextView
                 android:layout_width="match_parent"
@@ -189,7 +125,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Requires Android's Display over other apps permission. Tap the bubble to inspect selected content."
+                android:text="Requires Android's Display over other apps permission. Tap the bubble to inspect a selected frame."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -197,10 +133,10 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="11dp"
             android:background="@drawable/bg_prism_card"
             android:orientation="vertical"
-            android:padding="16dp"
-            android:layout_marginBottom="11dp">
+            android:padding="16dp">
 
             <TextView
                 android:layout_width="match_parent"
@@ -215,7 +151,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Text you scan and its result preview are stored locally in scan history. Images are not saved as history attachments."
+                android:text="Text and result summaries are stored in local scan history. Original media is not stored as a history attachment."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp"
                 android:lineSpacingExtra="2dp" />
@@ -232,50 +168,15 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_prism_card"
-            android:orientation="vertical"
-            android:padding="16dp"
-            android:layout_marginBottom="18dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="LANGUAGE &amp; CAPABILITIES"
-                android:textColor="@color/primary"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.12" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Interface: English"
-                android:textColor="@color/onSurface"
-                android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="The current scam model and bundled OCR recognizer are English/Latin only. Hindi and Marathi model support is not validated."
-                android:textColor="@color/onSurfaceVariant"
-                android:textSize="12sp"
-                android:lineSpacingExtra="2dp" />
-        </LinearLayout>
-
         <Button
             android:id="@+id/btnSettingsDone"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="50dp"
+            android:layout_marginTop="4dp"
             android:background="@drawable/bg_prism_primary"
             android:text="Done"
             android:textAllCaps="false"
             android:textColor="@color/onPrimary"
-            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>
