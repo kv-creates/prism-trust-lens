@@ -154,7 +154,7 @@
                 android:id="@+id/tvClaimCredibilityTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Claim credibility  ·  NOT CHECKED"
+                android:text="Published claim checks  ·  NOT CHECKED"
                 android:textColor="@color/onSurface"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -217,6 +217,9 @@
 
             <TextView
                 android:id="@+id/tvEvidenceDetail"
+                android:autoLink="web"
+                android:linksClickable="true"
+                android:textColorLink="@color/primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="9dp"
