@@ -32,6 +32,7 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
             try {
                 ContextCompat.startForegroundService(this, captureIntent)
             } catch (_: Exception) {
+                restoreFloatingLens()
                 Toast.makeText(
                     this,
                     "Screen inspection could not start. Please try again.",
@@ -39,6 +40,7 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
                 ).show()
             }
         } else {
+            restoreFloatingLens()
             Toast.makeText(
                 this,
                 "Screen inspection cancelled. Nothing was captured.",
@@ -63,6 +65,16 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
             if (!isFinishing && !isDestroyed) {
                 captureConsentLauncher.launch(projectionManager.createScreenCaptureIntent())
             }
+        }
+    }
+
+    private fun restoreFloatingLens() {
+        try {
+            startService(Intent(this, FloatingLensService::class.java).apply {
+                action = "com.prism.quicklens.action.SHOW_LENS"
+            })
+        } catch (_: Exception) {
+            // The user can reopen PRISM and re-enable the lens if Android blocks restart.
         }
     }
 
