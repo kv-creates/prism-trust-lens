@@ -1,23 +1,28 @@
 # PRISM multimodal API
 
-FastAPI service for opt-in published fact-check references, automatic media screening using specialist provider adapters, provenance evidence, and optional public-news/web matching.
+FastAPI service for the one-tap PRISM scan. The primary AI-generation signal comes from the locally hosted Imager-1-Pro open-weight classifier. Optional external adapters add face-deepfake/video detection, image provenance, public-web visual matches and public-news/fact-check context.
 
 ## Routes
 - `GET /health` and `GET /v1/capabilities`
-- `POST /v1/analyze` — optional published fact-check lookup for selected text.
-- `POST /v1/forensics/{image|video|audio}` — multipart `file` plus `consent=true`; bounded artifact screening.
-- `POST /v1/visual-search/{image|video}` — multipart `file` plus a separate `consent=true`; Google Cloud Vision Web Detection references. Videos are represented by four sampled keyframes from the first 30 seconds.
-- `POST /v1/scan/{image|video}` — one-call automatic scan. Accepts `file`, `consent=true`, and optional OCR-derived `context_text`. Combines configured Sightengine image/video AI-generation and face-deepfake scores, private isGenAI provenance evidence for supported images, optional Google Cloud Vision matches, GDELT public-news search and optional Google Fact Check references.
+- `POST /v1/scan/{image|video}` — one-call media scan; multipart `file`, `consent=true`, optional OCR-derived `context_text`.
+- `POST /v1/visual-search/{image|video}` — optional Google Cloud Vision Web Detection references.
+- `POST /v1/analyze` — published fact-check lookup for supplied text.
+
+## Local model
+`Imagers/imager-1-pro` (Apache-2.0, 89M ConvNeXt-Base) is loaded locally by the API process. It was trained by its publisher on Defactify, which includes authentic and AI-generated examples. Its weights are downloaded into the Cloud Run container image at build time. Video scans sample six frames from the first 30 seconds and run the image model on those frames.
+
+This is an AI-generated-image detector, not a universal deepfake detector. It does not independently identify face swaps, lip-sync changes, voice clones, or audio synthesis. An optional Sightengine adapter can add dedicated AI-generated-video and face-deepfake scores when paid provider credentials are configured. The adapter is not required for the local image model.
 
 ## Run locally
 ```bash
 python -m pip install -r requirements.txt
-python train_forensics.py --train-per-class 300 --test-per-class 150 --seed 20261224
-python -m pytest -q
+python -m pip install -r requirements-inference.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
-Linux CI installs eSpeak/eSpeak NG so audio generation uses machine-generated TTS where available.
 
-Set `PRISM_SIGHTENGINE_API_USER` and `PRISM_SIGHTENGINE_API_SECRET` only in the server environment to enable specialist AI-generated/deepfake image and video models. The video models are not part of Sightengine's free plan. Optional Google Cloud Vision and Google Fact Check credentials enable additional evidence/search. isGenAI provenance and GDELT news search do not require API keys. Keep all credentials out of APKs and logs. See `.env.example`.
+The first local-model request downloads the public model from Hugging Face unless `PRISM_LOCAL_MODEL_PATH` points to a local copy. The Cloud Run Dockerfile bundles it into the image.
 
-The Gemini route provides general multimodal reasoning, not a specialist deepfake classifier and not a validated authenticity score. Specialist forensic models require separately licensed weights, a documented training/evaluation protocol, and a deployed inference service.\n\nUploads are limited to 25 MiB and are not persisted by the API. Uploads are limited to 25 MiB. Every online scan requires explicit user consent. Provider availability, rate limits and subscription entitlements remain external dependencies. A missing provider result is shown as inconclusive, never as proof of authenticity. Web matches are candidates, not proof of origin or authenticity. Model scope and known limits are in `models/forensics_model_card.json` and `../../docs/MODEL_CARD_MULTIMODAL.md`.
+## Optional providers
+Set `PRISM_SIGHTENGINE_API_USER` and `PRISM_SIGHTENGINE_API_SECRET` only in the server environment to enable the specialist AI-generated media / face-deepfake models. Sightengine video detection is not part of its free plan. Optional Google Cloud Vision and Google Fact Check credentials enable additional evidence/search. isGenAI provenance and GDELT news search do not require API keys. See `.env.example` and `../../docs/CLOUD_DEPLOYMENT.md`.
+
+Uploads are limited to 25 MiB. Every online scan requires explicit user consent. PRISM does not persist raw uploaded media or use user submissions for training. A missing model result is `INCONCLUSIVE`, never `REAL`. Visual/news matches are evidence leads, not proof of authenticity.
