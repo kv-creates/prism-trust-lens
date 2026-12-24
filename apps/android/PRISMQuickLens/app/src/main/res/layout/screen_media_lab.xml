@@ -28,9 +28,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="9dp"
-            android:text="See it. Scan it. Verify it."
+            android:text="Can you trust what you see?"
             android:textColor="@color/onSurface"
-            android:textSize="29sp"
+            android:textSize="27sp"
             android:textStyle="bold" />
 
         <TextView
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="16dp"
-            android:text="One tap runs the bundled image model, offline OCR and scam-signal checks. No prompt, server or upload."
+            android:text="Pick a photo or video. PRISM checks it for AI-made content, altered faces and suspicious text."
             android:textColor="@color/onSurfaceVariant"
             android:textSize="13sp"
             android:lineSpacingExtra="3dp" />
@@ -53,7 +53,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ADD MEDIA"
+                android:text="CHOOSE WHAT TO CHECK"
                 android:textColor="@color/primary"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -72,7 +72,7 @@
                     android:layout_weight="1"
                     android:layout_marginEnd="5dp"
                     android:background="@drawable/bg_prism_option"
-                    android:text="Choose image"
+                    android:text="Choose photo"
                     android:textAllCaps="false"
                     android:textColor="@color/onSurface" />
 
@@ -93,7 +93,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Choose or share an image or video"
+                android:text="Or share a photo or video with PRISM"
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp" />
 
@@ -119,7 +119,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="BEFORE WE CHECK"
+                android:text="YOUR PRIVACY"
                 android:textColor="@color/primary"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -131,7 +131,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:buttonTint="@color/primary"
-                android:text="I approve a one-time on-device scan of this selected media. The image or video stays on this phone; PRISM does not upload it or send it to an external provider."
+                android:text="I’m happy for PRISM to check this selected media on my phone."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp" />
 
@@ -140,7 +140,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="7dp"
-                android:text="Choose media and approve the scan to continue."
+                android:text="Choose something to check."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="11sp" />
 
@@ -150,7 +150,7 @@
                 android:layout_height="54dp"
                 android:layout_marginTop="11dp"
                 android:background="@drawable/bg_prism_primary"
-                android:text="Analyze media"
+                android:text="Check this media"
                 android:textAllCaps="false"
                 android:textColor="@color/onPrimary"
                 android:textSize="15sp"
@@ -168,7 +168,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="SCAN REPORT"
+                android:text="WHAT PRISM FOUND"
                 android:textColor="@color/primary"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -179,12 +179,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="9dp"
-                android:text="Your evidence report will appear here."
+                android:text="Your result will show up here."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="13sp"
-                android:lineSpacingExtra="3dp"
-                android:autoLink="web"
-                android:linksClickable="true" />
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
         <Button

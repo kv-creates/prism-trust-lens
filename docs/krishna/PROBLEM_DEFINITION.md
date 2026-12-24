@@ -5,52 +5,54 @@
 
 ## The problem
 
-People encounter suspicious messages, screenshots and media through everyday apps. Messages can create urgency, impersonate trusted organisations or pressure someone to share credentials or transfer money. Users often have to leave the conversation and work out what to trust.
+People encounter suspicious messages, screenshots, AI-made pictures and manipulated videos inside everyday apps. Messages can create urgency, impersonate trusted organisations or pressure someone to share credentials or transfer money. Deepfakes and AI-generated media make it harder to judge content at a glance.
 
-A useful response needs to distinguish different questions:
+A useful response should help people understand two different kinds of risk:
+- Is the media likely AI-generated or has a visible face possibly been manipulated?
 - Does the text contain scam or manipulation signals?
-- Is there a published fact-check review for a factual claim?
-- Has an image, audio clip or video been manipulated?
-- Is there verifiable source or provenance information?
 
-A single real/fake output can hide the fact that one of these questions was not checked. Personal messages and screenshots should not be uploaded automatically as the default way to obtain help.
+The experience should be quick, readable and privacy-respecting. A user should not need to leave a conversation, upload a private image or type a prompt just to request a basic media check.
 
 ## PRISM's product thesis
 
-PRISM is a user-controlled contextual lens. Users inspect selected text, shared content, an image or one Android-consented current-screen frame. OCR and an English scam-signal model run locally; optional online lookup can add published fact-check references. The Trust Card keeps risk signals, external evidence and unassessed media dimensions separate.
+PRISM is a user-controlled contextual lens. A user selects or shares a photo/video, or approves a one-time screen capture. Bundled vision models, face detection, OCR and English scam-wording analysis run locally. The output is a short explanation that distinguishes AI-generation signals, face-editing signals and suspicious wording.
 
 ## Refined PS 4.3 problem statement
 
-> Citizens need a privacy-respecting way to inspect suspicious digital content and understand which risk signals can be assessed locally, which claims require independent evidence, and which media checks remain unavailable — without being misled by a single opaque fake/real score.
+> Citizens need a fast, privacy-first way to inspect suspicious digital content and recognize possible AI-generated media, face manipulation and scam signals without handing personal content to a remote service or interpreting an opaque real/fake score.
 
-## Current proof-of-concept scope
+## Current Android proof-of-concept scope
 
-- Android floating lens and contextual action panel.
-- User-selected text through PROCESS_TEXT, Share or manual entry.
-- User-selected image/screenshot and camera photo.
-- One visible screen frame after explicit Android MediaProjection consent.
-- On-device Latin OCR.
-- Offline English scam/manipulation signal assessment.
-- Optional published fact-check references through FastAPI /v1/analyze when enabled and configured.
-- Trust Card with distinct matched / no-match / unavailable / not-checked / not-assessed states.
+- Floating lens and user-invoked contextual action panel.
+- Photo/video picker and Android share-sheet entry points.
+- One Android-consented current-screen frame.
+- On-device AI-generated image screening using Detectra v3.
+- On-device face-region detection and face-manipulation screening using Deep-Fake Detector v2.
+- Six-moment video inspection using the two image models.
+- On-device Latin OCR and offline English scam-wording model.
+- Plain-language result card.
+- Local scan history and privacy controls.
+- No network permission or remote media inference.
 
-## Known gaps
+## Separate evidence capabilities
 
-- No pixel-level image manipulation or deepfake model.
-- No audio, voice-clone or video forensics.
-- No Content Credentials/C2PA provenance validation.
-- No whole-page or scroll-aware screen reasoning.
-- No general visual reasoning over arbitrary screen elements.
-- Hindi/Marathi model and OCR performance has not been measured.
-- Offline classifier uses synthetic data only and is not real-world validated.
-- Optional online lookup requires a hosted/reachable backend and provider key.
+Published fact-check references and source/provenance checks are distinct from image-model signals. The optional API prototype in `services/api/` is separate; it is not needed for the on-device media scan.
 
-These are future engineering and evaluation targets, not completed features.
+## Remaining research targets
+
+- Dedicated temporal video model and lip-sync analysis.
+- Audio and voice-clone model suitable for mobile deployment.
+- Content Credentials/C2PA provenance validation.
+- Whole-page or scroll-aware screen reasoning.
+- Hindi/Marathi model and OCR evaluation.
+- Independent, consented test set covering Indian social-media media formats, codecs, screen captures and current image/video generators.
+
+These targets are not described as shipped features. The current app does not claim to prove that any item is genuine or fake.
 
 ## Guiding constraints
 
 - User initiated: inspect only content the user selects, shares or explicitly captures.
 - Privacy first: no silent screen monitoring or automatic media upload.
-- Separate scam risk, published claim reviews, media authenticity and provenance.
-- LOW_RISK must never be displayed as verified safe.
-- NO_MATCH does not establish truth; UNAVAILABLE preserves uncertainty.
+- Explain AI-generation, face-editing and scam-wording signals separately.
+- Do not show a low-risk signal as proof of safety.
+- Keep every scan local to the device.

@@ -1,51 +1,49 @@
 # PRISM QuickLens — Android client
 
-Package: com.prism.quicklens  
+Package: `com.prism.quicklens`  
 Hackathon: HackNova'27 2.0 — TrustAI PS 4.3
 
-## Runtime flow
+## Media scan flow
 
-1. Choose or share an image/video, or approve one screen frame through Android's system capture dialog.
-2. Decode the selected media locally. Videos are sampled at up to six evenly spaced keyframes within the first 90 seconds.
-3. Run the bundled TFLite image classifier on an image or on each sampled video frame.
-4. Run bundled ML Kit OCR on the same frames.
-5. Run the bundled English scam-signal model against extracted text. No prompt or typed query is needed for media scanning.
-6. Show the experimental media score, extracted-text risk signals and unverified items separately.
+1. The user selects or shares an image/video, or approves one Android screen frame.
+2. PRISM opens the selected media locally. A video is sampled at six evenly spaced moments.
+3. The full image/frame is checked by the AI-generated image model.
+4. ML Kit finds visible faces locally. Up to two face crops per frame are checked by the face-manipulation model.
+5. ML Kit OCR reads visible text, then the bundled English scam-signal model checks the wording.
+6. PRISM shows a short, human-readable result instead of a technical model report.
 
-**The APK has no Internet permission.** It does not send media, screenshots or OCR text to a server. GitHub Pages is a static project site and is not involved in inference.
+No user prompt or manual text entry is required for photo/video scans.
 
-## Models
+## Offline models
 
-- prism_ai_image_detector.tflite: downloaded at Android build time from the pinned upstream revision bd7fe53, then packaged into the APK. Runtime inference is on-device.
-- ML Kit bundled Latin text recognition: offline OCR.
-- scam_model.json: bundled English text-signal classifier implemented in Kotlin.
+| Component | Task | Runtime |
+|---|---|---|
+| Detectra v3 | AI-generated image screening | ONNX Runtime Android |
+| Deep-Fake Detector v2 | Face manipulation screening on detected face crops | ONNX Runtime Android |
+| ML Kit face detection | Find face regions for the face model | Bundled on-device ML Kit |
+| ML Kit text recognition | Read text in images/video frames | Bundled on-device ML Kit |
+| `scam_model.json` | English scam-wording signals | Kotlin implementation |
 
-The image model is experimental. The upstream model card reports about 84% validation accuracy after five training epochs and warns about fake-class bias. PRISM has not independently reproduced those metrics. Its score is a screening signal only, not an authenticity probability or proof.
+Both vision weights are downloaded at build time from pinned Hugging Face revisions, verified against their SHA-256 digests, and bundled into the APK. The app does not download models or connect to a server while scanning.
 
-Video support is keyframe screening with an image model. It is not a temporal deepfake detector; face swaps, lip-sync, voice clones and audio analysis are not covered.
+The Android manifest removes Internet and network-state permissions. The scan runs on CPU through ONNX Runtime; there is no cloud inference key or server dependency.
 
 ## Build
 
-From this directory:
+```bash
+gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug connectedDebugAndroidTest
+```
 
-    gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
+The Android instrumentation test loads both bundled vision models and executes inference on an Android emulator. GitHub Actions uploads the debug APK after successful build/test/lint steps and runs the emulator regression test as an additional gate.
 
-The Gradle preBuild task fetches the pinned TFLite asset only when it is missing or invalid. The model is included in the generated APK; no download occurs during scanning.
+## Product behaviour
 
-## Features
+- Floating lens and one-time Android-authorized screen capture.
+- Photo/video picker and Android share-sheet entry points.
+- AI-image and face-manipulation screening.
+- Multi-frame video inspection.
+- Offline OCR and text scam-signal checks.
+- Plain-language findings with practical next steps.
+- Local-only media handling; no automatic upload.
 
-- Floating lens and one-time system-authorized screen capture.
-- Android share-sheet entry points and image/video picker.
-- On-device OCR and text scam-signal scoring.
-- Bundled TFLite image screening and sampled video-frame screening.
-- Local-only media consent and reports.
-- No API endpoint, network permission, cloud provider key or remote inference dependency.
-
-## Limitations
-
-- Screen inspection captures one frame, not an entire scrollable page or continuous history.
-- Low image-model scores do not prove authenticity; high scores do not prove manipulation.
-- Video reports are frame-level only; temporal consistency is not modeled.
-- Source provenance, public news and published fact-checks are not queried offline.
-- The English scam-text model and Latin OCR are not validated for Hindi/Marathi.
-- Audio/voice-clone analysis is not enabled.
+See [docs/MODEL_CARD_ON_DEVICE.md](../../../docs/MODEL_CARD_ON_DEVICE.md) for model sources, licenses and the inference contract.

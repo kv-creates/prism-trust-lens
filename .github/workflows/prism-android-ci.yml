@@ -39,7 +39,9 @@ permissions:
 jobs:
   android:
     name: Build, test, lint, and package APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,16 +52,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Gradle 8.2
+      - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.2"
+          gradle-version: "8.7"
 
-      - name: Cache pinned on-device image model
+      - name: Cache pinned on-device vision models
         uses: actions/cache@v4
         with:
-          path: apps/android/PRISMQuickLens/app/src/main/assets/prism_ai_image_detector.tflite
-          key: prism-image-detector-bd7fe53-tflite-v1
+          path: |
+            apps/android/PRISMQuickLens/app/src/main/assets/prism_ai_image_detector_v3.onnx
+            apps/android/PRISMQuickLens/app/src/main/assets/prism_face_deepfake_detector_q4f16.onnx
+          key: prism-vision-models-detectra-v3-face-q4f16-v1
 
       - name: Run unit tests, lint, and build debug APK
         working-directory: apps/android/PRISMQuickLens
@@ -72,6 +76,17 @@ jobs:
           path: apps/android/PRISMQuickLens/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Verify both vision models on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          working-directory: apps/android/PRISMQuickLens
+          emulator-boot-timeout: 1200
+          script: gradle --no-daemon connectedDebugAndroidTest --stacktrace
 
   backend:
     name: Test retained API prototype (not packaged in Android)

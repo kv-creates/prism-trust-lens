@@ -2,57 +2,87 @@ import java.io.File
 import java.io.FileInputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
 }
 
-fun isValidPrismDetectorModel(file: File): Boolean {
-    if (!file.isFile || file.length() < 15_000_000L) return false
-    return FileInputStream(file).use { input ->
-        input.skip(4)
-        val magic = ByteArray(4)
-        input.read(magic) == 4 && String(magic, Charsets.US_ASCII) == "TFL3"
+fun sha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    FileInputStream(file).use { input ->
+        val buffer = ByteArray(1024 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count <= 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+fun isValidModel(file: File, expectedSha256: String, minimumBytes: Long): Boolean {
+    return file.isFile && file.length() >= minimumBytes &&
+        runCatching { sha256(file) == expectedSha256 }.getOrDefault(false)
+}
+
+fun downloadPinnedModel(file: File, url: String, expectedSha256: String, minimumBytes: Long) {
+    if (isValidModel(file, expectedSha256, minimumBytes)) return
+    file.parentFile?.mkdirs()
+    val temporary = File(file.parentFile, file.name + ".download")
+    val connection = URL(url).openConnection() as HttpURLConnection
+    try {
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 300_000
+        connection.instanceFollowRedirects = true
+        connection.setRequestProperty("User-Agent", "PRISM-QuickLens-Android/3.0")
+        connection.connect()
+        check(connection.responseCode in 200..299) {
+            "PRISM model download failed (HTTP ${connection.responseCode})."
+        }
+        connection.inputStream.use { input ->
+            temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+        }
+        check(temporary.length() >= minimumBytes) { "A PRISM model download was incomplete." }
+        check(sha256(temporary) == expectedSha256) { "A PRISM model failed its integrity check." }
+        if (file.exists()) check(file.delete()) { "Could not replace an outdated PRISM model." }
+        check(temporary.renameTo(file)) { "Could not install a verified PRISM model." }
+    } finally {
+        temporary.delete()
+        connection.disconnect()
     }
 }
 
-val prismDetectorModel = layout.projectDirectory.file("src/main/assets/prism_ai_image_detector.tflite").asFile
-val downloadPrismDetectorModel = tasks.register("downloadPrismDetectorModel") {
-    outputs.file(prismDetectorModel)
-    outputs.upToDateWhen { isValidPrismDetectorModel(prismDetectorModel) }
+val aiImageModel = layout.projectDirectory.file("src/main/assets/prism_ai_image_detector_v3.onnx").asFile
+val faceDeepfakeModel = layout.projectDirectory.file("src/main/assets/prism_face_deepfake_detector_q4f16.onnx").asFile
+val aiImageSha = "1414b9aafaa01a644ed706224973f09b53a1388282104409862df9893b1b962b"
+val faceDeepfakeSha = "d3ac808c1e632abe7d62160e67db63d10f6a952ebc0507cf3b6d5cd0de4a2594"
+
+val downloadPrismModels = tasks.register("downloadPrismModels") {
+    outputs.files(aiImageModel, faceDeepfakeModel)
+    outputs.upToDateWhen {
+        isValidModel(aiImageModel, aiImageSha, 40L * 1024L * 1024L) &&
+            isValidModel(faceDeepfakeModel, faceDeepfakeSha, 45L * 1024L * 1024L)
+    }
     doLast {
-        if (isValidPrismDetectorModel(prismDetectorModel)) return@doLast
-        prismDetectorModel.parentFile?.mkdirs()
-        val temporary = File(prismDetectorModel.parentFile, prismDetectorModel.name + ".download")
-        val modelUrl = URL(
-            "https://huggingface.co/juandaram/deepfake-detector/resolve/bd7fe53/model.tflite"
+        downloadPinnedModel(
+            aiImageModel,
+            "https://huggingface.co/TensorFold/detectra-v1/resolve/d8709d3/model.onnx",
+            aiImageSha,
+            40L * 1024L * 1024L
         )
-        val connection = modelUrl.openConnection().apply {
-            connectTimeout = 20_000
-            readTimeout = 180_000
-            setRequestProperty("User-Agent", "PRISM-QuickLens-Android-Build/2.2")
-        }
-        try {
-            connection.getInputStream().use { input ->
-                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
-            }
-            check(isValidPrismDetectorModel(temporary)) {
-                "Downloaded PRISM TFLite model is incomplete or is not a TFLite FlatBuffer."
-            }
-            prismDetectorModel.delete()
-            check(temporary.renameTo(prismDetectorModel)) {
-                "Could not move the validated PRISM model into app assets."
-            }
-        } finally {
-            temporary.delete()
-            (connection as? HttpURLConnection)?.disconnect()
-        }
+        downloadPinnedModel(
+            faceDeepfakeModel,
+            "https://huggingface.co/onnx-community/Deep-Fake-Detector-v2-Model-ONNX/resolve/4ea3d66dfb1bedca29727c6a0c6fa061d5f3f9c9/onnx/model_q4f16.onnx",
+            faceDeepfakeSha,
+            45L * 1024L * 1024L
+        )
     }
 }
 
 tasks.named("preBuild").configure {
-    dependsOn(downloadPrismDetectorModel)
+    dependsOn(downloadPrismModels)
 }
 
 android {
@@ -63,8 +93,8 @@ android {
         applicationId = "com.prism.quicklens"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -82,14 +112,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
-
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
     }
 }
 
@@ -104,13 +136,14 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-    // Bundled TensorFlow Lite runtime for the experimental, offline image screening model.
-    implementation("org.tensorflow:tensorflow-lite:2.16.1")
-    // ML Kit Text Recognition for on-device OCR
-    implementation("com.google.mlkit:text-recognition:16.0.1")
-    // Await ML Kit OCR Task results inside structured coroutines.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+
+    // Both vision models are bundled in the APK and use CPU/NNAPI-capable ONNX Runtime.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+    implementation("com.google.mlkit:face-detection:16.1.7")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+
     testImplementation("junit:junit:4.13.2")
-    testImplementation("androidx.test.ext:junit:1.1.5")
-    testImplementation("androidx.test:runner:1.5.2")
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test:runner:1.5.2")
 }
