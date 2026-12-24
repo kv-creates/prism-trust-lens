@@ -107,7 +107,7 @@ async def capabilities() -> dict[str, Any]:
 
 def _enforce_scan_rate_limit(request: Request) -> None:
     forwarded = request.headers.get("x-forwarded-for", "")
-    remote_ip = forwarded.split(",")[-1].strip() if forwarded else ""
+    remote_ip = forwarded.split(",")[0].strip() if forwarded else ""
     client_ip = remote_ip or (request.client.host if request.client else "unknown")
     now = time.monotonic()
     with _scan_rate_lock:
