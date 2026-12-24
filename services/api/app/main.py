@@ -50,7 +50,7 @@ async def health() -> dict[str, Any]:
         },
         "local_ai_video_model": {
             "provider": "GPTTrace v8",
-            "weights": "bundled in Cloud Run deployment image",
+            "weights": "downloaded on first use or preloaded on this local server",
             "loaded": "lazy-on-first-scan",
         },
     }
