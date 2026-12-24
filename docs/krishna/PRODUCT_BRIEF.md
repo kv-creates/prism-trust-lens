@@ -3,62 +3,78 @@
 **Project:** PRISM — Privacy-first Reality Intelligence & Safety Monitor  
 **Hackathon:** HackNova'27 2.0 — TrustAI PS 4.3  
 **Platform:** Android proof of concept  
-**Status:** Working prototype with explicitly scoped capabilities
+**Positioning:** Contextual trust lens, offline-first and user-controlled
 
 ## One-line proposition
 
-An Android contextual trust lens that lets people inspect selected messages or screenshots using an offline English scam/manipulation signal model — without silently reading other apps or uploading content by default.
+A consent-based Android trust lens that lets people inspect selected messages and screenshots in context, flags scam/manipulation cues locally, and can add published fact-check references when the user explicitly enables online lookup.
 
-## What PRISM is
+## Why this is different
 
-PRISM is a user-controlled inspection workflow, not a chatbot and not a universal deepfake detector. The user taps a floating lens, supplies text through Android's text-selection/share actions or manually, or chooses an image. Images are processed with on-device OCR; the extracted text can then be assessed by the offline English scam-signal model.
+PRISM is not another chatbot and does not produce a single opaque “real/fake” score. Its distinctive product decisions are:
 
-The Trust Card separates four dimensions instead of merging them into one “real/fake” score:
+- **Contextual entry:** inspect selected text, shared content, images or one user-approved current-screen frame without forcing users to switch into a separate fact-checking workflow.
+- **Local-first triage:** an English scam/manipulation model runs on-device before any optional network lookup.
+- **Evidence separation:** scam-risk signals, published claim reviews, media authenticity and provenance are reported as different dimensions.
+- **Explicit uncertainty:** no match, provider unavailable, not checked and not assessed are first-class states.
+- **Consent over surveillance:** no AccessibilityService, hidden screen scraping or continuous screen monitoring.
 
-| Dimension | Intended question | Current Android status |
-|---|---|---|
-| Scam / manipulation risk | Are urgency, impersonation, credential or payment-pressure signals present? | **Assessed for English text** |
-| Claim credibility | Is the factual claim supported, contradicted, misleading or unknown? | **Not checked** — no trusted-source provider connected |
-| Media authenticity | Are image/audio/video manipulation indicators present? | **Not assessed** — OCR is not media authentication |
-| Media provenance | Are content credentials or source-history indicators available? | **Not checked** |
+## What exists in the current app
 
-The four product-level result states are HIGH RISK, MISLEADING / CONTRADICTED, EVIDENCE SUPPORTS and UNVERIFIED. The current offline classifier only supplies a scam-risk signal; LOW_RISK never means factually verified or safe.
+| Capability | Current status |
+|---|---|
+| Floating contextual lens | Implemented |
+| Android selected-text and share-sheet entry points | Implemented for supported host apps |
+| Manual text and image/screenshot picker | Implemented |
+| Camera photo input | Implemented |
+| One-frame current-screen capture with Android consent | Implemented; OCR only, not full-page scrolling or continuous monitoring |
+| On-device ML Kit Latin OCR | Implemented |
+| English offline TF-IDF + Logistic Regression scam-signal model | Implemented; synthetic-data model, not real-world validated |
+| Optional online published fact-check lookup | Android adapter wired to \`/v1/analyze\`; requires configured API URL and provider key |
+| Trust Card with separate result dimensions | Implemented |
+| Local history and privacy settings | Implemented |
 
-## Core principles
+## Trust Card semantics
 
-- **User initiated:** users select or share every item; no background screen reading.
-- **Privacy first:** current OCR and model assessment run on-device; no automatic content upload.
-- **Offline first:** the current Android scan flow works without a network.
-- **Evidence aware:** the future evidence service must expose sources, dates and corroboration before returning factual verdicts.
-- **Transparent uncertainty:** NOT_CHECKED and NOT_ASSESSED are valid outcomes.
-- **Language honesty:** current model is English-only and bundled OCR uses Latin script. Hindi/Marathi support is a validation target, not a current claim.
-- **No false certainty:** synthetic model metrics are not presented as real-world accuracy.
+| Dimension | What PRISM can currently say |
+|---|---|
+| Scam / manipulation risk | The on-device model found low, medium or high English text indicators. This is not a verdict or safety guarantee. |
+| Claim credibility | If online lookup is enabled, PRISM shows published fact-check references and their publisher ratings. A missing match is not evidence of truth. |
+| Media authenticity | Not assessed. OCR cannot authenticate image/audio/video pixels or voices. |
+| Media provenance | Not checked. Missing credentials do not establish that media is fake. |
 
-## What is implemented
+## Not implemented — do not claim in the demo
 
-- Draggable floating lens with animated contextual action panel.
-- Android PROCESS_TEXT selected-text entry point in supported apps.
-- ACTION_SEND text/image share routes.
-- Manual text input, image/screenshot picker and camera photo.
-- Bundled on-device ML Kit Latin OCR.
-- Offline English TF-IDF + Logistic Regression scam-signal assessment.
-- Trust Card with separate assessed/unassessed dimensions.
-- Room scan history and Preferences DataStore settings.
-- FastAPI health/verify scaffold and shared API contract; current backend returns UNVERIFIED.
+- Pixel-level image manipulation or deepfake detection.
+- Audio, voice-clone or video forensics.
+- Content Credentials/C2PA or other provenance validation.
+- Hindi/Marathi model and OCR evaluation.
+- Continuous or scroll-aware screen understanding.
+- General visual reasoning over arbitrary screen elements.
+- A hosted production API; the optional backend URL must be configured.
+- Production-grade real-world classifier accuracy or false-positive guarantees.
 
-## Not implemented in this build
+## Privacy and network behaviour
 
-- Live MediaProjection screen capture.
-- AccessibilityService or hidden screen scraping (intentionally excluded).
-- Deepfake, voice-clone, video or pixel-level image forensics.
-- Trusted-source factual claim verification or provenance validation.
-- Hindi/Marathi model or OCR evaluation.
-- Android online-verification integration.
+- Screen inspection is a single user-initiated MediaProjection session with Android consent.
+- The captured frame is OCR'd on-device; the frame itself is not uploaded.
+- Offline model inference works without a network.
+- Online fact-check lookup is off by default. When enabled in a build with a configured API, up to 5,000 characters of reviewed text are sent to the PRISM API.
+- The backend uses bounded, redacted external queries and does not log submitted text or provider credentials.
+- Text previews and scan history remain on-device until cleared.
 
-## Round 1 success criteria
+## Demo story
 
-- A working, demonstrable Android user flow.
-- Clear PS 4.3 mapping and distinctive contextual-lens USP.
-- Reproducible model limitations and synthetic-only evaluation disclosure.
-- Backend contract and separate two-person workstreams.
-- A defensible roadmap for evidence retrieval, fairness and media forensics.
+1. Enable the floating lens and demonstrate the contextual action surface.
+2. Inspect a synthetic scam message through selected text or the share sheet.
+3. Inspect a visible screen using Android's explicit one-shot capture consent, then review extracted OCR text.
+4. Run the local assessment and explain why the risk signal is separate from factual truth.
+5. When a backend is configured, turn on online lookup and show publisher references or a no-match/unavailable state.
+6. Open the Trust Card and explicitly point out that image authenticity and provenance are not assessed.
+
+## Evaluation priorities
+
+- Mobile reliability: permissions, overlay lifecycle, screen-capture cancellation, OCR quality, rotation, backgrounding and Android-version behaviour.
+- Model quality: independent representative data; precision, recall, F1, false-positive rate, calibration and subgroup analysis.
+- Evidence quality: publisher/date/source presentation, bounded query privacy, failure behaviour and no false certainty.
+- Responsible AI: language coverage, accessibility, red-team robustness and transparent limitations.
