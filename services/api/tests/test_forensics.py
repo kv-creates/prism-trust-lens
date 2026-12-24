@@ -1,83 +1,188 @@
 import io
-import tempfile
-from pathlib import Path
 
-import cv2
-import numpy as np
-import soundfile as sf
 from fastapi.testclient import TestClient
+import pytest
 from PIL import Image
 
-from app.main import app
-from app.forensics.features import audio_features_from_bytes, image_features_from_bytes, video_features_from_frames
-from app.forensics.runtime import engine
-from training.synthetic_data import make_avatar, make_speech_like_audio, make_video_frames, manipulate_avatar, postprocess_avatar
+import app.main as api
+from app.forensics.local_imager import LocalDetectorUnavailable
 
-client = TestClient(app)
+client = TestClient(api.app)
 
 
-def png_bytes(image):
+def png_bytes():
     output = io.BytesIO()
-    image.save(output, format="PNG")
+    Image.new("RGB", (64, 64), (120, 130, 140)).save(output, format="PNG")
     return output.getvalue()
 
 
-def wav_bytes(samples, rate):
-    output = io.BytesIO()
-    sf.write(output, samples, rate, format="WAV")
-    return output.getvalue()
+def fake_local_result(images):
+    return {
+        "provider": "Local Imager-1-Pro",
+        "status": "completed",
+        "task": "AI-generated image/frame detection",
+        "ai_generated_score": 0.91,
+        "maximum_frame_score": 0.93,
+        "frames_analyzed": len(images),
+        "scope": "AI-generation only; not face-swap or audio detection.",
+    }
 
 
-def test_model_assets_are_synthetic_only():
-    assert engine.ready
-    assert engine.payload["data_policy"].startswith("synthetic-only")
-    assert set(engine.payload["models"]) == {"image", "video", "audio"}
-    card = Path(__file__).resolve().parents[1] / "models" / "forensics_model_card.json"
-    assert '"real_personal_data": false' in card.read_text(encoding="utf-8")
+async def fake_provenance(media, filename, mime_type):
+    return {
+        "provider": "isGenAI",
+        "status": "completed",
+        "label": "No known provenance record",
+        "summary": "No decisive provenance signal was returned.",
+        "evidence": [],
+    }
 
 
-def test_image_forensics_requires_consent():
-    payload = png_bytes(make_avatar(np.random.default_rng(4)))
-    response = client.post("/v1/forensics/image", files={"file": ("x.png", payload, "image/png")}, data={"consent": "false"})
+def test_automatic_scan_requires_consent():
+    response = client.post(
+        "/v1/scan/image",
+        files={"file": ("sample.png", png_bytes(), "image/png")},
+        data={"consent": "false"},
+    )
     assert response.status_code == 403
 
 
-def test_image_forensics_returns_explainable_signal():
-    rng = np.random.default_rng(8)
-    image = manipulate_avatar(make_avatar(rng), np.random.default_rng(9))
-    response = client.post("/v1/forensics/image", files={"file": ("x.png", png_bytes(image), "image/png")}, data={"consent": "true"})
+def test_automatic_image_scan_uses_local_detector(monkeypatch):
+    monkeypatch.setattr(api.local_imager_detector, "analyze_images", fake_local_result)
+    monkeypatch.setattr(api.provenance_client, "inspect_image", fake_provenance)
+    response = client.post(
+        "/v1/scan/image",
+        files={"file": ("sample.png", png_bytes(), "image/png")},
+        data={"consent": "true"},
+    )
     assert response.status_code == 200
     body = response.json()
-    assert body["modality"] == "image"
-    assert body["status"] in {"manipulation_indicators_found", "no_known_indicators_found", "inconclusive"}
-    assert body["explanations"]
-    assert body["privacy"]["raw_media_retained"] is False
+    assert body["detector"]["provider"] == "Local Imager-1-Pro"
+    assert body["risk_level"] == "HIGH"
+    assert body["local_detector"]["frames_analyzed"] == 1
+    assert body["privacy"]["raw_media_retained_by_prism"] is False
+    assert body["privacy"]["training_use_by_prism"] is False
 
 
-def test_audio_feature_and_forensics_route():
-    signal, rate, _ = make_speech_like_audio(np.random.default_rng(101), manipulated=True)
-    payload = wav_bytes(signal, rate)
-    assert np.isfinite(audio_features_from_bytes(payload)).all()
-    response = client.post("/v1/forensics/audio", files={"file": ("voice.wav", payload, "audio/wav")}, data={"consent": "true"})
+def test_video_scan_uses_sampled_frames_not_a_fake_video_verdict(monkeypatch):
+    from PIL import Image
+    frame = io.BytesIO()
+    Image.new("RGB", (64, 64), (100, 100, 100)).save(frame, format="JPEG")
+    monkeypatch.setattr(api, "_extract_video_keyframes", lambda data, seconds, count: [(i, frame.getvalue()) for i in range(6)])
+    monkeypatch.setattr(api.local_imager_detector, "analyze_images", fake_local_result)
+    response = client.post(
+        "/v1/scan/video",
+        files={"file": ("sample.mp4", b"not-a-real-video-decoder-is-mocked", "video/mp4")},
+        data={"consent": "true"},
+    )
     assert response.status_code == 200
-    assert response.json()["modality"] == "audio"
+    body = response.json()
+    assert body["local_detector"]["frames_analyzed"] == 6
+    assert body["modality"] == "video"
+    assert any("audio track" in item for item in body["limitations"])
 
 
-def test_video_feature_vector_is_finite():
-    frames = make_video_frames(np.random.default_rng(25), manipulated=True)
-    vector = video_features_from_frames(frames)
-    assert vector.shape == (12,)
-    assert np.isfinite(vector).all()
+def test_missing_model_returns_inconclusive_not_real(monkeypatch):
+    def unavailable(images):
+        raise LocalDetectorUnavailable("model weights are not installed")
+
+    monkeypatch.setattr(api.local_imager_detector, "analyze_images", unavailable)
+    monkeypatch.setattr(api.provenance_client, "inspect_image", fake_provenance)
+    response = client.post(
+        "/v1/scan/image",
+        files={"file": ("sample.png", png_bytes(), "image/png")},
+        data={"consent": "true"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "INCONCLUSIVE"
+    assert body["verdict"] == "AUTHENTICITY NOT DETERMINED"
 
 
-def test_visual_search_requires_separate_consent():
-    payload = png_bytes(make_avatar(np.random.default_rng(44)))
-    response = client.post("/v1/visual-search/image", files={"file": ("x.png", payload, "image/png")}, data={"consent": "false"})
-    assert response.status_code == 403
-
-
-def test_capabilities_disclose_policy():
+def test_capabilities_disclose_real_active_pipeline():
     payload = client.get("/v1/capabilities").json()
-    assert payload["media_forensics"]["training_policy"] == "synthetic_only_no_real_personal_data"
-    assert payload["privacy"]["explicit_consent_required"] is True
-    assert payload["video_search_mode"] == "sampled_keyframes_only"
+    assert payload["media_forensics"]["image"] == "local_imager_1_pro"
+    assert payload["media_forensics"]["user_media_training"] is False
+    assert payload["local_ai_image_detector"]["weights_license"] == "Apache-2.0"
+    assert "cloud_multimodal_understanding" not in payload
+
+@pytest.mark.asyncio
+async def test_sightengine_image_response_parses_documented_type_fields(monkeypatch):
+    from app.forensics.sightengine import SightengineClient
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "status": "success",
+                "request": {"id": "req_image", "operations": 2},
+                "type": {"ai_generated": 0.81, "deepfake": 0.12},
+            }
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, endpoint, data, files):
+            assert endpoint.endswith("/check.json")
+            assert data["models"] == "genai,deepfake"
+            assert files["media"][1] == b"pixels"
+            return FakeResponse()
+
+    import app.forensics.sightengine as sightengine
+    monkeypatch.setattr(sightengine.httpx, "AsyncClient", FakeClient)
+    client = SightengineClient("user", "secret")
+    result = await client.analyze("image", b"pixels", "image.jpg", "image/jpeg")
+    assert result["ai_generated_score"] == 0.81
+    assert result["deepfake_score"] == 0.12
+    assert result["frames_analyzed"] == 1
+
+
+@pytest.mark.asyncio
+async def test_sightengine_video_response_aggregates_frame_scores(monkeypatch):
+    from app.forensics.sightengine import SightengineClient
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "status": "success",
+                "request": {"id": "req_video", "operations": 9},
+                "data": {"frames": [
+                    {"info": {"position": 0}, "type": {"ai_generated": 0.2, "deepfake": 0.1}},
+                    {"info": {"position": 1}, "type": {"ai_generated": 0.7, "deepfake": 0.9}},
+                ]},
+            }
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, endpoint, data, files):
+            assert endpoint.endswith("/video/check-sync.json")
+            return FakeResponse()
+
+    import app.forensics.sightengine as sightengine
+    monkeypatch.setattr(sightengine.httpx, "AsyncClient", FakeClient)
+    client = SightengineClient("user", "secret")
+    result = await client.analyze("video", b"video", "clip.mp4", "video/mp4")
+    assert result["ai_generated_score"] == 0.7
+    assert result["deepfake_score"] == 0.9
+    assert result["frames_analyzed"] == 2
+    assert result["deepfake_frame_scores"] == [0.1, 0.9]

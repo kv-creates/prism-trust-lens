@@ -1,0 +1,71 @@
+name: PRISM Cloud Run Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      min_instances:
+        description: Minimum warm instances (1 stays warm and incurs charges; 0 scales to zero)
+        required: true
+        default: "1"
+
+permissions:
+  contents: read
+  id-token: write
+  actions: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud with Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy local-model API to Cloud Run Mumbai
+        id: deploy
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          MIN_INSTANCES: ${{ inputs.min_instances }}
+        run: |
+          gcloud run deploy prism-api \
+            --source services/api \
+            --project "$PROJECT_ID" \
+            --region asia-south1 \
+            --platform managed \
+            --allow-unauthenticated \
+            --cpu 4 \
+            --memory 8Gi \
+            --concurrency 1 \
+            --timeout 300 \
+            --min "$MIN_INSTANCES" \
+            --max 3 \
+            --set-env-vars PRISM_LOCAL_MODEL_ID=Imagers/imager-1-pro,PRISM_LOCAL_MODEL_PATH=/opt/models/imager-1-pro,PRISM_MAX_VIDEO_SECONDS=30
+          SERVICE_URL="$(gcloud run services describe prism-api --project "$PROJECT_ID" --region asia-south1 --format='value(status.url)')"
+          echo "service_url=$SERVICE_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Publish service URL to repository variable
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVICE_URL: ${{ steps.deploy.outputs.service_url }}
+        run: gh variable set PRISM_API_BASE_URL --body "$SERVICE_URL" --repo "$GITHUB_REPOSITORY"
+
+      - name: Trigger Android build with the service URL
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run prism-android-ci.yml --ref main
+
+      - name: Show service endpoint
+        env:
+          SERVICE_URL: ${{ steps.deploy.outputs.service_url }}
+        run: echo "PRISM API deployed at $SERVICE_URL"
