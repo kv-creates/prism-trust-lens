@@ -1,8 +1,6 @@
 package com.prism.quicklens.ui
 
 import android.Manifest
-import android.app.Activity
-import android.media.projection.MediaProjectionManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -86,27 +84,6 @@ class MainActivity : AppCompatActivity() {
         onImageSelected(uri)
     }
 
-    private val screenCaptureLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            val captureIntent = Intent(this, ScreenCaptureService::class.java).apply {
-                putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, result.resultCode)
-                putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, result.data)
-            }
-            try {
-                ContextCompat.startForegroundService(this, captureIntent)
-                showScreenCaptureWaiting()
-            } catch (_: Exception) {
-                Toast.makeText(this, "Screen inspection could not start. Please try again.", Toast.LENGTH_LONG).show()
-                showHome()
-            }
-        } else {
-            Toast.makeText(this, "Screen inspection cancelled. Nothing was captured.", Toast.LENGTH_SHORT).show()
-            showHome()
-        }
-    }
-
     // Camera capture launcher
     private val captureImageLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
@@ -179,7 +156,12 @@ class MainActivity : AppCompatActivity() {
                 true
             }
             ACTION_SCREEN -> {
-                requestScreenCapture()
+                Toast.makeText(
+                    this,
+                    "To inspect another app, return to it and tap the floating PRISM lens.",
+                    Toast.LENGTH_LONG
+                ).show()
+                showHome()
                 true
             }
             ACTION_SCREEN_TEXT -> {
@@ -226,28 +208,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return false
-    }
-
-    private fun requestScreenCapture() {
-        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        Toast.makeText(this, "Android will ask permission to capture the current screen.", Toast.LENGTH_LONG).show()
-        screenCaptureLauncher.launch(manager.createScreenCaptureIntent())
-    }
-
-    private fun showScreenCaptureWaiting() {
-        val view = LayoutInflater.from(this).inflate(R.layout.screen_analysis_progress, container, false)
-        container.removeAllViews()
-        container.addView(view)
-        view.findViewById<TextView>(R.id.tvProgressTitle).text = "Inspecting current screen"
-        view.findViewById<TextView>(R.id.tvProgressSubtitle).text =
-            "Reading visible text on-device. The captured frame is not uploaded."
-        view.findViewById<Button>(R.id.btnCancelScan).apply {
-            text = "Cancel"
-            setOnClickListener {
-                stopService(Intent(this@MainActivity, ScreenCaptureService::class.java))
-                showHome()
-            }
-        }
     }
 
     private fun onImageSelected(uri: Uri?) {
@@ -470,7 +430,14 @@ class MainActivity : AppCompatActivity() {
         val btnScreenshot = view.findViewById<Button>(R.id.btnChooseScreenshot)
         val btnCapture = view.findViewById<Button>(R.id.btnStartCapture)
 
-        btnInspectScreen.setOnClickListener { requestScreenCapture() }
+        btnInspectScreen.setOnClickListener {
+            Toast.makeText(
+                this,
+                "Return to the app you want to inspect, then tap the floating PRISM lens.",
+                Toast.LENGTH_LONG
+            ).show()
+            showHome()
+        }
         btnSelectText.setOnClickListener {
             currentImageUri = null
             showOcrPreview("")
@@ -630,7 +597,7 @@ class MainActivity : AppCompatActivity() {
 
         view.findViewById<TextView>(R.id.tvProgressTitle).text = "Assessing scam signals"
         view.findViewById<TextView>(R.id.tvProgressSubtitle).text =
-            "The English text model is running locally. No online verification is performed."
+            "The English scam-signal model runs locally first. Optional published fact-check lookup runs only when enabled in Settings."
 
         view.findViewById<Button>(R.id.btnCancelScan).setOnClickListener {
             showOcrPreview(text)
