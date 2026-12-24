@@ -1,46 +1,49 @@
-# PRISM data policy and privacy safeguards
+# PRISM QuickLens — data policy and privacy safeguards
 
-## Android runtime data flow
+**Scope:** the Android 2.0.0 offline media scan. This document does not describe the separate retained API research prototype.
 
-The shipped Android client is offline-only:
+## Runtime data flow
 
-- No Internet or network-state permission is declared in the Android manifest.
-- Selected images, videos, screenshots and extracted OCR text stay on the device.
-- The TFLite image classifier, ML Kit OCR and English scam-signal model run locally.
-- The app does not upload media, contact a model provider, run remote inference or require an API key.
-- Android system consent is required before one-frame screen capture. A separate PRISM confirmation starts a selected-media scan.
-- Raw media is not added to scan history. Text previews and risk summaries may be stored locally by the app's history feature.
+The shipped Android scan path performs media screening locally:
 
-The user can delete local scan history in Privacy & Settings. The floating lens is opt-in and does not use an AccessibilityService or continuous screen recording.
+- The user selects/shares an image or video, or explicitly approves a one-time screen capture using Android's MediaProjection consent.
+- Selected media is decoded on-device. Video inspection samples up to six evenly spaced frames from the first 90 seconds.
+- Detectra v3, face detection, Deep-Fake Detector v2, OCR, and the local English scam-wording model run on the device.
+- The Android manifest includes removal directives for INTERNET and ACCESS_NETWORK_STATE; the merged release manifest must be checked as part of release validation.
+- The Android media flow does not upload selected media or OCR text to a PRISM endpoint, and it does not require a cloud inference API key.
 
-## Bundled models and training data
+## Data retained locally
 
-### Experimental image classifier
+- Original media is not intentionally stored as a scan-history attachment.
+- Camera/screen media may be staged temporarily in app-private cache.
+- The media cache is bounded to 32 MB and contains stale-file cleanup logic for files older than 24 hours.
+- Local scan history may store text previews and risk/result summaries using Room. These are local app data, not remote records.
+- The user can clear scan history from the app's privacy/settings flow. Temporary media cache is managed separately by the app.
 
-- Upstream: juandaram/deepfake-detector on Hugging Face
-- Pinned source revision: bd7fe53
-- Model format: TensorFlow Lite, ResNet50, RGB input 128×128, float32, normalized to [0, 1].
-- Output: scalar real-class score; PRISM reports 1 minus that value as an experimental fake-like score.
-- License: MIT (per upstream model card).
-- Upstream model-card metrics: approximately 84% validation accuracy after five training epochs. The same card warns the model may be biased toward the FAKE class and works best on images similar to its training dataset.
-- PRISM has not independently reproduced the results, audited the upstream dataset, calibrated the score or validated it across current image generators and image transformations.
+Do not use personal, confidential, or sensitive content in public demo screenshots.
 
-The score is not a calibrated probability. It must not be presented as proof of authenticity or manipulation, and a low score must never be turned into a "real" verdict.
+## Model packaging and build-time network access
 
-### Video
+The two vision models are retrieved by Gradle from pinned Hugging Face revisions when a build needs the model asset:
 
-The image classifier is applied to up to six sampled keyframes from the first 90 seconds of a selected video. The model was not documented as a temporal video detector and PRISM does not claim it detects face swaps, lip-sync, audio manipulation or synthetic video sequences. Frame averages are experimental screening summaries only.
+| Model | Pinned revision | SHA-256 |
+|---|---|---|
+| Detectra v3 | d8709d3 | 1414b9aafaa01a644ed706224973f09b53a1388282104409862df9893b1b962b |
+| Deep-Fake Detector v2 | 4ea3d66dfb1bedca29727c6a0c6fa061d5f3f9c9 | d3ac808c1e632abe7d62160e67db63d10f6a952ebc0507cf3b6d5cd0de4a2594 |
 
-### OCR and scam text
+Gradle verifies the downloaded file's expected size and SHA-256 before packaging it into the APK. This is a **build-time** network dependency. The installed application uses the packaged assets and does not download models while scanning.
 
-- ML Kit's bundled Latin OCR runs locally.
-- The existing scam_model.json model runs locally in Kotlin and screens English wording patterns.
-- Text-risk output is not fact verification. Non-English performance is not validated.
+## Screen capture and overlay permissions
 
-## Build-time model download
+- The floating lens requires the Android overlay permission and is user-enabled.
+- A screen scan requires the Android system's MediaProjection consent flow for one frame.
+- PRISM does not claim continuous screen recording or AccessibilityService-based reading.
+- Users can revoke Android permissions through system settings.
 
-The Android Gradle build downloads the pinned model asset from the upstream Hugging Face repository revision bd7fe53 when the asset is not already present. This is a build-time dependency only; the downloaded file is bundled into the APK. The installed app does not fetch model weights or call network services at runtime.
+## Responsible interpretation
 
-## Static website
+Model output is a signal, not a forensic verdict. A high signal does not by itself prove fraud or intentional manipulation; a low signal does not prove that media is genuine. PRISM does not use a model result to identify a person or determine intent.
 
-GitHub Pages serves static site files only. It has no inference endpoint, does not receive user media and does not host PRISM model execution.
+## Separate research prototype
+
+The services/api/ code is not packaged into the Android app. Any future online evidence service would need a separate data-flow review, explicit user choice, retention policy, server security review, and updated privacy notice before it could be described as part of the Android product.

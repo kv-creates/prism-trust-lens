@@ -1,70 +1,41 @@
-# PRISM — Product and Android Proof-of-Concept Package
+# PRISM — Android and product design notes
 
-**Branch:** main  
-**Owner:** Krishna — Android and offline ML  
-**Backend owner:** Paarth — evidence service and responsible-AI evaluation  
-**Event:** HackNova'27 2.0 — TrustAI PS 4.3
+This directory contains product planning, interaction specifications, permission-flow notes, mockups, and hackathon preparation documents created during PRISM's earlier design stages.
 
-## Purpose
+**Source of truth for the current shipped Android behavior:**
+- [Root project README](../../README.md)
+- [Android implementation README](../../apps/android/PRISMQuickLens/README.md)
+- [On-device model card](../MODEL_CARD_ON_DEVICE.md)
+- [Privacy policy](../DATA_POLICY_AND_PRIVACY.md)
+- [Current architecture](../architecture/system-overview.md)
 
-This directory contains PRISM's product definition, Android interaction specifications, architecture, privacy design and Round 1 presentation material. The repository contains an Android proof of concept: a floating contextual lens, selected-text/image entry, one-frame user-consented screen capture, on-device OCR, an English scam-signal model, an optional published fact-check lookup path and a Trust Card.
+## Current app scope
 
-The code is a proof of concept, not a production fraud or deepfake detector. The current classifier is English-oriented and was evaluated on synthetic samples. The app does not perform pixel-level image/audio/video forensics, provenance verification, continuous screen monitoring, whole-page screen reasoning or validated Hindi/Marathi model inference.
+The active Android build is an offline-first media screening proof of concept. It includes:
 
-## Current capabilities
+- User-enabled floating lens and contextual action panel.
+- Photo/video picker and Android share-sheet entry points.
+- One-frame screen capture after Android MediaProjection consent.
+- Detectra v3 AI-generated-image screening.
+- Deep-Fake Detector v2 face-manipulation screening on locally detected face crops.
+- Up to six sampled video frames from the first 90 seconds.
+- Bundled ML Kit face detection and OCR.
+- Local English scam-wording screening.
+- Human-readable findings and local scan history.
 
-- Draggable, user-enabled floating Android lens with contextual action panel.
-- Android PROCESS_TEXT and Share entry routes.
-- Manual text, image/screenshot picker and camera input.
-- User-consented one-frame MediaProjection screen capture.
-- Bundled ML Kit Latin OCR for images and screen frames.
-- Offline TF-IDF + Logistic Regression assessment of English scam/manipulation signals.
-- Optional Android client for Paarth's FastAPI POST /v1/analyze endpoint; requires a configured API URL and provider key.
-- Trust Card separating scam risk, published claim checks, media authenticity and provenance.
-- Local scan history and Preferences DataStore settings.
+The app does not currently perform audio/voice-clone analysis, temporal video forensics, public fact-check search, C2PA provenance verification, reverse-image search, or validated Hindi/Marathi scam detection.
+
+## Historical design material
+
+The SVG files in mockups/ are conceptual mockups from an earlier iteration. They are not screenshots of the current Android application and should not be used as implementation proof in a hackathon submission.
+
+For genuine runtime captures, follow [SCREENSHOT_CAPTURE.md](../SCREENSHOT_CAPTURE.md).
 
 ## Team ownership
 
-### Krishna — Android and offline ML
-- Android app, overlay, permissions and input UX.
-- One-frame screen capture and on-device OCR.
-- Offline model, training/export pipeline and Kotlin parity.
-- Trust Card, local history, privacy UX, API adapter and mobile integration.
+The project planning material was organized around two workstreams:
 
-### Paarth — backend and responsible-AI evaluation
-- FastAPI analysis endpoint and Google Fact Check Tools provider.
-- Trusted-source retrieval, bounded queries and safe failure states.
-- API safety, backend tests, fairness/red-team evaluation and system/model card.
+- **Krishna:** Android application, overlay and permissions, offline inference integration, and app experience.
+- **Paarth:** retained API research, evidence-service exploration, and evaluation/red-team planning.
 
-## Key documents
-
-- PRODUCT_BRIEF.md — proposition, USP and actual implementation scope.
-- PROBLEM_DEFINITION.md — PS 4.3 problem framing and constraints.
-- PRODUCT_REQUIREMENTS.md — implemented requirements and explicit non-goals.
-- ANDROID_USER_JOURNEY.md — current user workflow.
-- ANDROID_PERMISSION_FLOW.md — overlay, MediaProjection, picker, Share and foreground services.
-- ANDROID_COMPONENT_SPEC.md — visual and interaction system.
-- TRUST_CARD_SPEC.md — result semantics and uncertainty rules.
-- OFFLINE_ONLINE_EXPERIENCE.md — offline path and optional online evidence.
-- PRIVACY_AND_CONSENT_UX.md — data handling and consent surfaces.
-- TECHNICAL_ARCHITECTURE.md — app/model/backend boundaries.
-- API_INTEGRATION_REQUIREMENTS.md — shared mobile/backend contract.
-- PHASE1_DECK_CONTENT.md — Round 1 slide outline.
-- DEMO_STORYBOARD.md — truthful 90–120 second demo walkthrough.
-- IMPLEMENTATION_ROADMAP.md — two-person next steps.
-
-## Responsible-AI commitments
-
-- Each screen capture requires Android's explicit MediaProjection consent.
-- No AccessibilityService or continuous/background screen reading.
-- Screen frames are OCR'd on-device and are not automatically uploaded.
-- Optional online lookup sends only reviewed text after the user enables it.
-- No single combined fake/real score.
-- LOW_RISK is not verified safe; NO_MATCH is not verified true.
-- Unchecked dimensions remain NOT_CHECKED / NOT_ASSESSED.
-- Synthetic model metrics are not real-world performance claims.
-- Hindi/Marathi support is not claimed before separate evaluation.
-
-## Validation
-
-GitHub Actions runs Android unit tests, lint, debug APK assembly and FastAPI tests. Device-level validation on physical Android hardware remains a separate release gate.
+The current Android module is independently buildable and does not require the backend prototype.

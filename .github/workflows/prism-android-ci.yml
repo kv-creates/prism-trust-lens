@@ -12,8 +12,6 @@ on:
       - "docs/**"
       - "reports/**"
       - "README.md"
-      - "site/**"
-      - "docs/MODEL_CARD_ON_DEVICE.md"
       - ".github/workflows/prism-android-ci.yml"
   pull_request:
     branches:
@@ -24,8 +22,6 @@ on:
       - "docs/**"
       - "reports/**"
       - "README.md"
-      - "site/**"
-      - "docs/MODEL_CARD_ON_DEVICE.md"
       - ".github/workflows/prism-android-ci.yml"
   workflow_dispatch:
 
