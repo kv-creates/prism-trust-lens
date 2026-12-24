@@ -511,6 +511,8 @@ class PrismMultimodalActivity : AppCompatActivity() {
         val verdict = provenance.optJSONObject("verdict") ?: JSONObject()
         val case = provenance.optJSONObject("case") ?: JSONObject()
         val evidence = provenance.optJSONArray("evidence")
+        val adapterRuns = json.optJSONArray("adapter_runs")
+        val publicResult = json.optJSONObject("public_result") ?: JSONObject()
         val news = json.optJSONObject("news") ?: JSONObject()
         val articles = news.optJSONArray("articles")
         return buildString {
@@ -519,14 +521,23 @@ class PrismMultimodalActivity : AppCompatActivity() {
             append("\nNo hosted PRISM detector URL is configured in this APK. Only direct provenance/news evidence checks were attempted.")
             if (mediaKind == Kind.IMAGE && json.optString("provenance_status") == "completed") {
                 append("\n\nPRIVATE PROVENANCE CHECK")
-                append("\n").append(verdict.optString("label", verdict.optString("code", "Evidence returned; no clear verdict")))
-                append("\n").append(verdict.optString("summary", "The provenance service returned evidence fields."))
+                append("\n").append(publicResult.optString("headline", verdict.optString("label", verdict.optString("code", "Evidence returned; no clear verdict"))))
+                append("\n").append(publicResult.optString("summary", verdict.optString("summary", "The provenance service returned evidence fields.")))
                 append("\nKnown-copy evidence is limited to the provider's corpus; this is not deepfake classification.")
                 if (case.optString("earliest_known_source").isNotBlank()) append("\nEarliest known source: ").append(case.optString("earliest_known_source"))
                 if (evidence != null) for (i in 0 until minOf(evidence.length(), 4)) {
                     val item = evidence.optJSONObject(i) ?: continue
                     append("\n• ").append(item.optString("summary", item.optString("mechanism")))
                 }
+                if (adapterRuns != null) {
+                    append("\nEvidence adapters:")
+                    for (i in 0 until minOf(adapterRuns.length(), 5)) {
+                        val item = adapterRuns.optJSONObject(i) ?: continue
+                        append("\n- ").append(item.optString("adapter"))
+                            .append(" : ").append(item.optString("status", item.optString("outcome")))
+                    }
+                }
+                if (publicResult.optString("caveat").isNotBlank()) append("\n").append(publicResult.optString("caveat"))
             } else if (mediaKind == Kind.VIDEO) {
                 append("\n\nVideo frame classification requires the PRISM hosted model endpoint.")
                 append("\nNo AI-generated or face-swap score was fabricated.")
