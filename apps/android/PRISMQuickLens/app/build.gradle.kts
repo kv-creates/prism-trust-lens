@@ -1,7 +1,7 @@
-import java.io.File
-import java.io.FileInputStream
-import java.net.HttpURLConnection
-import java.net.URL
+import File
+import FileInputStream
+import HttpURLConnection
+import URL
 
 plugins {
     alias(libs.plugins.android.application)
@@ -12,9 +12,9 @@ val prismDetectorModel = layout.projectDirectory.file("src/main/assets/prism_ai_
 val downloadPrismDetectorModel = tasks.register("downloadPrismDetectorModel") {
     outputs.file(prismDetectorModel)
     doLast {
-        fun isValidModel(file: java.io.File): Boolean {
+        fun isValidModel(file: File): Boolean {
             if (!file.isFile || file.length() < 15_000_000L) return false
-            return java.io.FileInputStream(file).use { input ->
+            return FileInputStream(file).use { input ->
                 input.skip(4)
                 val magic = ByteArray(4)
                 input.read(magic) == 4 && String(magic, Charsets.US_ASCII) == "TFL3"
@@ -23,8 +23,8 @@ val downloadPrismDetectorModel = tasks.register("downloadPrismDetectorModel") {
 
         if (isValidModel(prismDetectorModel)) return@doLast
         prismDetectorModel.parentFile?.mkdirs()
-        val temporary = java.io.File(prismDetectorModel.parentFile, prismDetectorModel.name + ".download")
-        val modelUrl = java.net.URL(
+        val temporary = File(prismDetectorModel.parentFile, prismDetectorModel.name + ".download")
+        val modelUrl = URL(
             "https://huggingface.co/juandaram/deepfake-detector/resolve/bd7fe53/model.tflite"
         )
         val connection = modelUrl.openConnection().apply {
@@ -45,7 +45,7 @@ val downloadPrismDetectorModel = tasks.register("downloadPrismDetectorModel") {
             }
         } finally {
             temporary.delete()
-            (connection as? java.net.HttpURLConnection)?.disconnect()
+            (connection as? HttpURLConnection)?.disconnect()
         }
     }
 }
