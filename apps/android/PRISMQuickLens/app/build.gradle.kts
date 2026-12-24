@@ -34,6 +34,7 @@ val downloadPrismDetectorModel = tasks.register("downloadPrismDetectorModel") {
             check(isValidModel(temporary)) {
                 "Downloaded PRISM TFLite model is incomplete or is not a TFLite FlatBuffer."
             }
+            prismDetectorModel.delete()
             check(temporary.renameTo(prismDetectorModel)) {
                 "Could not move the validated PRISM model into app assets."
             }
