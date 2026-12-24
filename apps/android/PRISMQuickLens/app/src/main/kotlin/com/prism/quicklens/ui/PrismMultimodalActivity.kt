@@ -254,8 +254,24 @@ class PrismMultimodalActivity : AppCompatActivity() {
                 val generator = model ?: Generation.getClient(config).also { model = it }
                 when (generator.checkStatus()) {
                     FeatureStatus.UNAVAILABLE -> {
-                        status.text = "Gemini Nano is unavailable on this phone. No cloud fallback was attempted."
-                        result.text = "This is a device capability limit. Use the separate server route only when it is configured and you explicitly approve upload."
+                        if (!forensicConsent.isChecked) {
+                            status.text = "On-device model unavailable · cloud fallback needs your consent"
+                            result.text = "Gemini Nano is unavailable on this phone. Select the PRISM cloud-processing consent below, then ask again. Your media will not be uploaded without that approval."
+                            return@launch
+                        }
+                        if (BuildConfig.PRISM_API_BASE_URL.isBlank()) {
+                            status.text = "No cloud analysis server is configured"
+                            result.text = "Gemini Nano is unavailable and this build has no PRISM server URL. Nothing was uploaded. Configure the server and its Gemini API key to enable cloud fallback."
+                            return@launch
+                        }
+                        status.text = "Gemini Nano unavailable · sending once to PRISM cloud fallback…"
+                        val cloud = withContext(Dispatchers.IO) {
+                            postMedia("/v1/understand/" + current.name.lowercase(), prompt)
+                        }
+                        result.text = cloud.optString("answer", "The cloud model returned no analysis.") +
+                            "\n\nAI-assisted analysis is not proof of authenticity. Verify important claims independently."
+                        status.text = "Cloud multimodal analysis · " + cloud.optString("model", "provider") + " · consented one-time upload"
+                        Linkify.addLinks(result, Linkify.WEB_URLS)
                         return@launch
                     }
                     FeatureStatus.DOWNLOADABLE -> {
@@ -456,7 +472,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         }
     }
 
-    private fun postMedia(route: String): JSONObject {
+    private fun postMedia(route: String, prompt: String? = null): JSONObject {
         val base = BuildConfig.PRISM_API_BASE_URL.trim().trimEnd('/')
         val bytes = if (!screenPath.isNullOrBlank()) File(screenPath!!).readBytes() else {
             val item = uri ?: error("No selected file.")
