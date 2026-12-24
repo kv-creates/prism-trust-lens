@@ -19,6 +19,7 @@ from .forensics.websearch import CloudVisionWebSearch, VisualSearchUnavailable
 from .forensics.sightengine import SightengineClient, SightengineUnavailable
 from .forensics.provenance import IsGenAIClient, ProvenanceUnavailable
 from .forensics.news_search import GDELTSearch, GDELTUnavailable
+from .forensics.local_imager import LocalDetectorUnavailable, local_imager_detector
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("prism.api")
@@ -242,12 +243,26 @@ async def automatic_media_scan(
                     scan["signals"].append({"type": label, "score": score, "source": "Sightengine"})
         except (SightengineUnavailable, ValueError) as exc:
             scan["detector"] = {"status": "unavailable", "provider": "Sightengine", "message": str(exc)}
-    else:
-        scan["detector"] = {
-            "status": "not_configured",
-            "provider": "Sightengine",
-            "message": "Specialist AI-generated/deepfake model credentials are not configured on the server.",
-        }
+
+    # Local open-weight model is the default path and requires no Gemini/API key.
+    try:
+        if modality == "image":
+            local_result = await asyncio.to_thread(local_imager_detector.analyze_images, [data])
+        else:
+            local_frames = await asyncio.to_thread(_extract_video_keyframes, data, settings.max_video_seconds, 6)
+            local_result = await asyncio.to_thread(local_imager_detector.analyze_images, [frame_bytes for _, frame_bytes in local_frames])
+            local_result["sampled_keyframe_indices"] = [index for index, _ in local_frames]
+        scan["local_detector"] = local_result
+        if specialist is None:
+            specialist = local_result
+            scan["detector"] = local_result
+        local_score = local_result.get("ai_generated_score")
+        if isinstance(local_score, (float, int)):
+            scan["signals"].append({"type": "AI-generated image/frame indicators", "score": local_score, "source": "Local Imager-1-Pro"})
+    except (LocalDetectorUnavailable, ValueError) as exc:
+        scan["local_detector"] = {"status": "unavailable", "provider": "Local Imager-1-Pro", "message": str(exc)}
+        if specialist is None:
+            scan["detector"] = {"status": "unavailable", "provider": "Local Imager-1-Pro", "message": "No specialist provider result and the local model could not run."}
 
     if modality == "image" and mime_type in {"image/jpeg", "image/png", "image/webp", "image/avif", "image/tiff"}:
         try:
