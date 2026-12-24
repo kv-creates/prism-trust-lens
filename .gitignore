@@ -1,4 +1,4 @@
-# Android
+# Android / Gradle
 *.apk
 *.aab
 build/
@@ -12,20 +12,24 @@ local.properties
 *.pk8
 *.pem
 
-# Generated
+# Downloaded ONNX weights (retrieved and SHA-256 verified during build)
+apps/android/PRISMQuickLens/app/src/main/assets/*.onnx
+apps/android/PRISMQuickLens/app/src/main/assets/*.download
+
+# Generated files
 *.log
 .DS_Store
 Thumbs.db
-
-# Kotlin
 *.class
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+!.env.example
 
-# Gradle cache
-.gradle/
-
-# Build-time downloaded model weights (bundled into APK; do not commit binary)
-apps/android/PRISMQuickLens/app/src/main/assets/prism_ai_image_detector.tflite
+# Model-training outputs
+ml/artifacts/

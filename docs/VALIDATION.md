@@ -1,64 +1,84 @@
 # PRISM QuickLens — validation and evidence log
 
-This page separates build evidence from runtime claims. A successful APK build does not prove that every device, file type, manipulation, or model prediction is correct.
+This document records automated build evidence separately from application behaviour, model quality, and release readiness. CI results apply only to the commit and workflow run named in each entry.
 
-## Recorded CI evidence
+## Latest recorded CI snapshot
 
-**Baseline revision:** merge commit d159e43df69583f67bfe5fd8dca761ab9794e3ac  
-**Recorded:** 24 December 2026  
-**Workflow run:** [PRISM QuickLens CI #51637154780](https://github.com/kv-creates/prism-trust-lens/actions/runs/51637154780)
+**Revision:** 0589563938c3951cc13fa31b4ca0d601615c1118  
+**Workflow run:** [PRISM QuickLens CI #159](https://github.com/kv-creates/prism-trust-lens/actions/runs/51643586647)  
+**Snapshot:** 25 December 2026 (Asia/Kolkata)
 
-| Check | Recorded result | Evidence |
+At the time of the repository audit:
+
+| Check | Snapshot result | What the evidence means |
 |---|---|---|
-| Android unit tests | Passed | testDebugUnitTest completed successfully |
-| Android lint | Passed | lintDebug completed successfully |
-| Android debug APK | Built | assembleDebug completed successfully |
-| APK artifact upload | Passed | PRISM-QuickLens-debug artifact uploaded |
-| Retained API prototype tests | Passed | Python pytest job completed successfully |
-| Android emulator instrumentation | **Not completed** | Emulator test-APK installation failed before tests executed; zero instrumentation tests ran |
+| Android unit tests | Passed | testDebugUnitTest completed successfully. |
+| Android lint | Passed | lintDebug completed successfully. |
+| Android debug APK | Built | assembleDebug completed successfully. |
+| Debug APK artifact upload | Passed | The PRISM-QuickLens-debug artifact was uploaded. |
+| Android emulator instrumentation | In progress | The workflow had not yet completed the model-load/inference instrumentation step. |
+| Retained API prototype tests | Passed | The separate Python API test job completed successfully. |
 
-The failed emulator step is an infrastructure/test-install failure in the recorded hosted run. It must not be represented as a passing on-emulator inference test. The instrumentation source test remains in:
+**Do not describe run #159 as a full emulator/inference pass unless the linked run later shows that step completed successfully.** Check the actual job result before a submission or release that claims emulator validation.
 
-apps/android/PRISMQuickLens/app/src/androidTest/kotlin/com/prism/quicklens/ml/OfflineMediaDetectorInstrumentedTest.kt
+## Previous completed run
 
-## What the automated build proves
+[PRISM QuickLens CI #158](https://github.com/kv-creates/prism-trust-lens/actions/runs/51637154780), revision d159e43df69583f67bfe5fd8dca761ab9794e3ac:
 
-The recorded CI run demonstrates that, at the baseline revision:
+- Android unit tests, lint, APK assembly, and artifact upload passed.
+- Retained API prototype tests passed.
+- Emulator instrumentation failed while installing the test APK; the instrumentation test body did not execute. This is not evidence that the model inference test passed.
 
-- Gradle resolved the Android project and pinned model assets.
-- The Kotlin unit-test task completed.
-- Android lint completed.
-- A debug APK was assembled.
-- The resulting debug APK was uploaded as a GitHub Actions artifact.
-- The separate API prototype's Python tests completed.
+## What CI does and does not prove
 
-It does **not** establish independent detector accuracy, false-positive/false-negative rates, fairness, production readiness, or successful emulator execution.
+The passing build steps show that the Android source compiled, the listed unit-test task completed, lint completed, and a debug APK was packaged and uploaded for the recorded revision. The separate Python job shows that the retained API tests completed.
 
-## Artifact availability
+These results do not establish:
 
-The workflow artifact is named PRISM-QuickLens-debug. GitHub Actions artifacts are temporary (the workflow retention is 14 days) and may expire. Open the [workflow run](https://github.com/kv-creates/prism-trust-lens/actions/runs/51637154780) and use its Artifacts section while it remains available.
+- successful ONNX inference on every device or a completed emulator instrumentation run;
+- model precision, recall, F1, calibration, or false-positive/false-negative rates on real-world media;
+- fairness, robustness, or performance across demographic, language, generator, or device subgroups;
+- full physical-device QA of every permission and UI flow;
+- Play Store release signing, ABI coverage, or production readiness.
 
-The artifact is a **debug APK**, not a signed Play Store release.
+## Reproducing the Android checks
 
-## Reproduce locally
-
-From apps/android/PRISMQuickLens with JDK 17, Android SDK 34, and Gradle 8.7:
+From apps/android/PRISMQuickLens, with JDK 17 and Android SDK 34:
 
 ~~~bash
-gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
-gradle --no-daemon connectedDebugAndroidTest
+./gradlew clean testDebugUnitTest lintDebug assembleDebug
+./gradlew connectedDebugAndroidTest
 ~~~
 
-The connected test requires a compatible Android emulator or physical device with USB debugging enabled. For model-load proof, confirm that the instrumented test reports execution of both local ONNX sessions rather than relying solely on compilation.
+The connected test requires a compatible running emulator or physical Android device. Confirm that the instrumentation test actually executed both ONNX sessions; compilation alone is not enough.
 
-## Required pre-release checks
+## Reproducing the separate evaluation and API tests
 
-- [ ] Capture real screenshots from the current app on an Android device.
-- [ ] Run the model-load/inference instrumentation test on a supported device or emulator.
-- [ ] Verify the merged manifest has no Internet or network-state permissions.
-- [ ] Test photo, video, face-crop, OCR, overlay, screen-consent, share-sheet, and history-clear flows on physical Android hardware.
-- [ ] Evaluate precision, recall, F1, false-positive rate, false-negative rate, calibration, and subgroup behavior on a consented, representative, held-out dataset.
-- [ ] Publish dataset provenance and document the license/consent basis for every evaluation asset.
-- [ ] Confirm a release APK's signing, ABI coverage, install size, and upgrade path.
+From the repository root, after installing pytest and the API requirements:
 
-No benchmark metric should be added to the project README until PRISM has measured it on an independent evaluation set and documented the dataset and protocol.
+~~~bash
+python -m pytest -q tests/evaluation
+~~~
+
+From services/api:
+
+~~~bash
+python -m pip install -r requirements.txt
+python -m pytest -q
+~~~
+
+The evaluation holdout is synthetic and exploratory. It is not a representative real-world dataset and has no measured model-prediction results recorded in this repository.
+
+## Release checklist
+
+- [ ] Commit genuine screenshots from the current running app; do not use concept mockups as implementation proof.
+- [ ] Complete the Android emulator/physical-device model-load and inference test and save its run evidence.
+- [ ] Verify the merged manifest for the exact release variant and confirm the intended network permissions.
+- [ ] Test photo, video, face-crop, OCR, overlay, screen-consent, share-sheet, and history-clear flows on supported physical devices.
+- [ ] Evaluate both vision models on independent, appropriately licensed/consented, held-out datasets.
+- [ ] Publish dataset provenance, evaluation protocol, thresholds, confusion matrices, precision, recall, F1, FPR/FNR, calibration and subgroup results.
+- [ ] Generate a complete dependency/model licence inventory.
+- [ ] Choose and add a root source-code licence if the project owner intends to grant reuse rights.
+- [ ] Create and verify a signed release build, including package size, ABI coverage, install and upgrade behaviour.
+
+No benchmark number should be added to the README until the corresponding PRISM evaluation has been run and documented.

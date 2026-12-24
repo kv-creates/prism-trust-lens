@@ -1,9 +1,9 @@
 @echo off
-rem Portable Gradle 8.2 bootstrap for PRISM QuickLens.
+rem Portable, checksum-verified Gradle 8.7 bootstrap for PRISM QuickLens.
 setlocal
 
-set "GRADLE_VERSION=8.2"
-set "EXPECTED_SHA256=38f66cd6eef217b4c35855bb11ea4e9fbc53594ccccb5fb82dfd317ef8c2c5a3"
+set "GRADLE_VERSION=8.7"
+set "EXPECTED_SHA256=544c35d6bd849ae8a5ed0bcea39ba677dc40f49df7d1835561582da2009b961d"
 
 if "%GRADLE_USER_HOME%"=="" set "GRADLE_USER_HOME=%USERPROFILE%\.gradle"
 set "BOOTSTRAP_DIR=%GRADLE_USER_HOME%\prism-bootstrap"

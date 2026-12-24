@@ -1,13 +1,15 @@
-# Language robustness notes
+# Language-slice robustness notes
 
-The current blind set contains 10 synthetic examples per language (English, Hindi, Hinglish), with five scam and five benign examples per slice. This supports only exploratory language/script robustness checks. Do not call this a fairness pass or infer demographic attributes from text.
+The exploratory synthetic holdout has 10 examples per language slice (English, Hindi, and Hinglish), with five scam and five benign examples in each slice. It is a small balanced feasibility fixture, not a representative population sample.
 
-Baseline and mitigated model versions must be evaluated on this same untouched holdout. Record model versions, the mitigation applied to training data, and both metric outputs. Never alter per-language thresholds using holdout outcomes. Metrics remain **not measured** until frozen predictions from the model are provided.
+These slices do not establish fairness, demographic parity, language safety, or real-world robustness. Do not infer demographic attributes from text.
 
-Once both prediction sets are available, use the paired comparison mode (see `../performance/README.md`):
+If frozen model predictions become available, evaluate the baseline and mitigated versions on the same unchanged holdout:
 
-```powershell
-python tests/parth/evaluate_model.py --baseline v1_predictions.csv --mitigated v2_predictions.csv
-```
+~~~bash
+python tests/evaluation/evaluate_model.py --baseline v1_predictions.csv --mitigated v2_predictions.csv
+~~~
 
-Review per-language sample counts, confusion-matrix counts (`tp`, `fp`, `tn`, `fn`), FPR, and FNR before and after the documented mitigation, along with `deltas_mitigated_minus_baseline`. With only 10 synthetic cases per language, small count changes can swing rates substantially; treat these slices as exploratory signal, not a fairness certification or demographic fairness claim.
+Record the model versions, mitigation, sample counts, confusion-matrix counts, FPR and FNR before and after the change. Do not tune thresholds against this holdout. With only 10 synthetic cases per language, individual errors materially change the rates.
+
+Metrics remain not measured until frozen predictions are provided and evaluated. See [the evaluation protocol](../performance/README.md).

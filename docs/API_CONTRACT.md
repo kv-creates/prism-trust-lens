@@ -1,8 +1,13 @@
-# Retired Android API contract
+# Retained API contract notes
 
-> **Superseded for PRISM QuickLens Android.** The current Android application is fully on-device and does not call this API contract. It has no API URL setting and no Internet permission.
+**Status:** historical contract notes for backend experimentation. The current PRISM QuickLens Android application does not call this API contract.
 
-The schemas and endpoints described below are retained only as historical backend research material under services/api/. They are not part of the shipped Android runtime, the image/video inference path or the GitHub Pages website.
+The schemas and endpoint descriptions in this document are not part of the Android 2.0.0 scan path, its local ONNX inference, or its media-storage behaviour. The FastAPI prototype remains under [services/api](../services/api/README.md), with its own request handling, provider configuration and privacy boundary.
 
-Current architecture: [On-device system overview](architecture/system-overview.md).  
-Current mobile model limits: [On-device model card](MODEL_CARD_ON_DEVICE.md).
+For the current Android implementation, use:
+
+- [Active Android architecture](architecture/system-overview.md)
+- [On-device model card](MODEL_CARD_ON_DEVICE.md)
+- [Android data policy](DATA_POLICY_AND_PRIVACY.md)
+
+Do not use this archival contract as evidence of an integrated or deployed backend.

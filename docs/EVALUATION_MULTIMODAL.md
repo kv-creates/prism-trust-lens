@@ -1,13 +1,11 @@
-# Archived evaluation: synthetic-only prototype baseline
+# Archived synthetic evaluation — previous prototype
 
-**Legacy baseline — not the active production detector.**
+**Status:** historical record only. This does not describe the current Android ONNX models or their performance.
 
-This file documents the previous procedural image/video/audio feature model used before PRISM switched to pretrained open-weight image and temporal video models. These metrics are retained for traceability only. They do not describe Imager-1-Pro, GPTTrace v8, Sightengine, or the current API scan path.
+This file records the procedural synthetic image/video/audio baseline from an earlier prototype. Those models and data paths are not part of the current Android app. The values below were produced on a narrow synthetic benchmark and must not be interpreted as real-world performance.
 
-**Benchmark:** `prism-synthetic-forensics-v1.1` · **Seed:** `20261224`  
+**Benchmark:** prism-synthetic-forensics-v1.1 · **Seed:** 20261224  
 **Training:** 300 per class per modality · **Held-out:** 150 controls + 150 processed samples per modality.
-
-These results are strictly from procedurally generated data. They are not estimates of real-world deepfake-detection quality.
 
 | Legacy modality | Accuracy | Precision | Recall | F1 | FPR | ROC AUC |
 |---|---:|---:|---:|---:|---:|---:|
@@ -15,6 +13,6 @@ These results are strictly from procedurally generated data. They are not estima
 | Video | 99.00% | 98.04% | 100.00% | 99.01% | 2.00% | 1.0000 |
 | Audio | 98.00% | 97.37% | 98.67% | 98.01% | 2.67% | 0.9978 |
 
-The image recall is weak. The high video/audio metrics represent only a narrow synthetic generator/transform benchmark and do not generalize to real human recordings. The old synthetic classifier and training assets were removed from the active API.
+The image recall was weak. The high video/audio metrics apply only to the narrow synthetic generator/transform benchmark and do not generalise to real human recordings. These results are not measurements for Detectra v3, Deep-Fake Detector v2, or the current Android scan.
 
-See `docs/MODEL_CARD_MULTIMODAL.md` for the current active model scope, upstream benchmarks, data provenance and known limitations.
+For the current Android models, read [MODEL_CARD_ON_DEVICE.md](MODEL_CARD_ON_DEVICE.md). For the separate retained API research prototype, read [MODEL_CARD_MULTIMODAL.md](MODEL_CARD_MULTIMODAL.md). Neither document should be read as independent PRISM benchmark evidence.
