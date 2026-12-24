@@ -244,6 +244,8 @@ async def automatic_media_scan(
                 gpttrace_video_detector.analyze_video_bytes, data, settings.max_video_seconds
             )
             scan["video_ai_detector"] = video_result
+            if specialist is None:
+                scan["detector"] = video_result
             scan["signals"].append({
                 "type": "Fully AI-generated video signal",
                 "source": "Local GPTTrace v8",
@@ -268,6 +270,8 @@ async def automatic_media_scan(
                 "provider": "Local GPTTrace v8",
                 "message": str(exc),
             }
+            if specialist is None:
+                scan["detector"] = scan["video_ai_detector"]
 
     # Local open-weight image detector is the default image path and a secondary video-frame signal.
     try:
