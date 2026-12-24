@@ -32,7 +32,8 @@ def use_provider(monkeypatch, handler, api_key="server-only-test-key"):
 def test_health():
     health = client.get("/health").json()
     assert health["status"] == "ok"
-    assert health["forensics_models"] in {"ready", "unavailable"}
+    assert health["local_ai_image_model"]["provider"] == "Imager-1-Pro"
+    assert health["local_ai_video_model"]["provider"] == "GPTTrace v8"
     assert health["visual_web_search"] in {"configured", "not_configured"}
 
 
