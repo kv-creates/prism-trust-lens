@@ -2,7 +2,7 @@
 
 ## Local inference model
 
-The API image bundles **Imager-1-Pro** (`Imagers/imager-1-pro`) from Hugging Face. It is an Apache-2.0 ConvNeXt-Base image classifier (89M parameters), trained on Defactify. The model card reports AI-generated image detection. PRISM runs it locally inside the API container after the media upload; it does not call Gemini or an external image-classification endpoint for this model.
+The API image bundles **Imager-1-Pro** (`Imagers/imager-1-pro`) from Hugging Face. It is an Apache-2.0 ConvNeXt-Base image classifier (89M parameters), trained on Defactify. The model card reports AI-generated image detection. PRISM runs it locally inside the API container after the media upload; it does not call Gemini or an external image-classification endpoint for this model. The Android app no longer depends on Gemini Nano.
 
 For video, the API samples six frames from the first 30 seconds and classifies each frame as an AI-generated-image signal. This is not a dedicated face-swap, lip-sync, or voice-clone detector. Optional Sightengine credentials add its specialist video/deepfake models.
 
