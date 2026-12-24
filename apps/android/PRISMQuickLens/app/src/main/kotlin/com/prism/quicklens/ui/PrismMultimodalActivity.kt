@@ -65,11 +65,11 @@ class PrismMultimodalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.screen_media_lab)
         selected = findViewById(R.id.tvSelectedMedia)
-        status = findViewById(R.id.tvGeminiStatus)
+        status = findViewById(R.id.tvScanStatus)
         result = findViewById(R.id.tvMediaResult)
         image = findViewById(R.id.ivMediaPreview)
         consent = findViewById(R.id.cbMediaConsent)
-        analyze = findViewById(R.id.btnAskPrism)
+        analyze = findViewById(R.id.btnAnalyzeMedia)
         result.movementMethod = LinkMovementMethod.getInstance()
 
         findViewById<Button>(R.id.btnPickImage).setOnClickListener { pickImage.launch("image/*") }
