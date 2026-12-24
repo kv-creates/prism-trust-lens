@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
+import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -658,7 +659,7 @@ class MainActivity : AppCompatActivity() {
 
         val mediaDescription = when (result.mediaAuthenticity.status) {
             com.prism.quicklens.model.MediaAuthenticityStatus.NOT_ASSESSED ->
-                "Not assessed. The current build extracts image text but does not authenticate image pixels."
+                "Not assessed. OCR can read visible text, but this build does not test image, audio or video manipulation."
             com.prism.quicklens.model.MediaAuthenticityStatus.AUTHENTIC ->
                 "No manipulation indicators were found by the configured media checks."
             com.prism.quicklens.model.MediaAuthenticityStatus.MANIPULATED ->
@@ -688,7 +689,7 @@ class MainActivity : AppCompatActivity() {
             com.prism.quicklens.model.ClaimVerificationStatus.UNVERIFIABLE ->
                 "There is not enough reliable evidence to assess this claim."
         }
-        tvClaimTitle.text = "Claim credibility  ·  " +
+        tvClaimTitle.text = "Published claim checks  ·  " +
             result.claimVerification.status.name.replace('_', ' ')
         tvClaimBody.text = claimDescription
 
@@ -710,7 +711,7 @@ class MainActivity : AppCompatActivity() {
         val reasons = result.scamRisk.reasons.joinToString(", ").ifBlank { "No strong indicators matched." }
         evidenceLines.add("Scam-risk indicators: $reasons")
         evidenceLines.add("Media authenticity: ${result.mediaAuthenticity.status.name.replace('_', ' ')}")
-        evidenceLines.add("Claim credibility: ${result.claimVerification.status.name.replace('_', ' ')}")
+        evidenceLines.add("Published claim checks: ${result.claimVerification.status.name.replace('_', ' ')}")
         result.claimVerification.evidence.forEach { evidenceLines.add(it) }
         evidenceLines.add("Media provenance: ${result.provenance.status.name.replace('_', ' ')}")
         if (result.reasonCodes.isNotEmpty()) {
@@ -718,7 +719,13 @@ class MainActivity : AppCompatActivity() {
             evidenceLines.add("Model reason codes:")
             evidenceLines.addAll(result.reasonCodes)
         }
+        if (result.unverifiedItems.isNotEmpty()) {
+            evidenceLines.add("")
+            evidenceLines.add("Limitations / not assessed:")
+            evidenceLines.addAll(result.unverifiedItems.distinct().map { "•  $it" })
+        }
         tvEvidenceDetail.text = evidenceLines.joinToString("\n")
+        tvEvidenceDetail.movementMethod = LinkMovementMethod.getInstance()
 
         // Recommended actions are guidance, not inert buttons.
         llActions.removeAllViews()
