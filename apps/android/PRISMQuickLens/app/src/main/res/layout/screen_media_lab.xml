@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="7dp"
             android:layout_marginBottom="18dp"
-            android:text="Ask Gemini Nano about selected images and video frames on supported phones. Run separate image, video and audio forensic screens, or search for matching public-web images and sampled video frames."
+            android:text="Ask PRISM about images and videos. It uses on-device AI when available, then offers a consent-based cloud fallback when the phone cannot run Gemini Nano. Run media screens and search for public-web matches."
             android:textColor="@color/onSurfaceVariant"
             android:textSize="13sp"
             android:lineSpacingExtra="3dp" />
@@ -127,7 +127,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ASK PRISM  ·  ON-DEVICE GEMINI NANO"
+                android:text="ASK PRISM  ·  ON-DEVICE + CLOUD AI"
                 android:textColor="@color/primary"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -153,7 +153,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Checking Gemini Nano availability when you ask a question."
+                android:text="On-device AI is preferred. Cloud fallback requires a configured server and your explicit consent below."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="11sp" />
 
@@ -193,7 +193,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:buttonTint="@color/primary"
-                android:text="PRISM forensics: I consent to send this selected file once to the configured PRISM server for an artifact screen."
+                android:text="PRISM cloud processing: I consent to send this selected image or video once to the configured PRISM server and its Google Gemini API provider for AI analysis and forensic screening."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp" />
 
