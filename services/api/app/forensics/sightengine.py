@@ -89,6 +89,6 @@ class SightengineClient:
             "scope": (
                 "Image pixel analysis; AI-generation and face-swap indicators. Higher provider scores indicate higher model confidence."
                 if modality == "image"
-                else "Provider video frames; AI-generated-video and face-swap indicators. Audio and lip-sync are not assessed by this request.",
+                else "Provider video frames; AI-generated-video and face-swap indicators. Audio and lip-sync are not assessed by this request."
             ),
         }
