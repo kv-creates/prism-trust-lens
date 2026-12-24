@@ -65,11 +65,11 @@ class PrismMultimodalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.screen_media_lab)
         selected = findViewById(R.id.tvSelectedMedia)
-        status = findViewById(R.id.tvGeminiStatus)
+        status = findViewById(R.id.tvScanStatus)
         result = findViewById(R.id.tvMediaResult)
         image = findViewById(R.id.ivMediaPreview)
         consent = findViewById(R.id.cbMediaConsent)
-        analyze = findViewById(R.id.btnAskPrism)
+        analyze = findViewById(R.id.btnAnalyzeMedia)
         result.movementMethod = LinkMovementMethod.getInstance()
 
         findViewById<Button>(R.id.btnPickImage).setOnClickListener { pickImage.launch("image/*") }
@@ -355,7 +355,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15_000
-            connection.readTimeout = 90_000
+            connection.readTimeout = 180_000
             connection.doOutput = true
             connection.useCaches = false
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary)
@@ -391,6 +391,11 @@ class PrismMultimodalActivity : AppCompatActivity() {
         val matches = json.optJSONObject("visual_matches") ?: JSONObject()
         val news = json.optJSONObject("public_news") ?: JSONObject()
         val factChecks = json.optJSONObject("published_fact_checks") ?: JSONObject()
+        val videoAi = json.optJSONObject("video_ai_detector") ?: JSONObject()
+        val provenanceEvidence = provenance.optJSONArray("evidence")
+        val provenanceRuns = provenance.optJSONArray("adapter_runs")
+        val knownCopies = provenance.optJSONObject("known_copy_matches")
+        val visualResults = matches.optJSONArray("results")
         return buildString {
             append("PRISM MEDIA REPORT\n")
             append(json.optString("verdict", "AUTHENTICITY NOT DETERMINED"))
@@ -400,10 +405,55 @@ class PrismMultimodalActivity : AppCompatActivity() {
             val faceScore = detector.opt("deepfake_score")
             if (faceScore is Number) append("\nFace-manipulation signal: ").append(String.format(java.util.Locale.US, "%.0f/100", faceScore.toDouble() * 100))
             append("\nDetector: ").append(detector.optString("provider", local.optString("provider", "No detector result")))
+            if (json.optString("modality") == "video") {
+                append("\n\nTEMPORAL VIDEO MODEL")
+                if (videoAi.optString("status") == "completed") {
+                    append("\n").append(videoAi.optString("provider", "GPTTrace v8"))
+                    append("\nPrimary logit: ").append(String.format(java.util.Locale.US, "%.3f", videoAi.optDouble("primary_logit")))
+                    append("\nConservative threshold: ").append(if (videoAi.optBoolean("ai_at_served")) "flagged" else "not flagged")
+                    append("\nBalanced threshold: ").append(if (videoAi.optBoolean("ai_at_balanced")) "flagged" else "not flagged")
+                    append("\nFrames analysed: ").append(videoAi.optInt("frames_analyzed"))
+                    append("\nThis model targets fully AI-generated video, not classic face swaps.")
+                } else {
+                    append("\nUnavailable: ").append(videoAi.optString("message", "No temporal video-model result"))
+                }
+            }
             append("\n\nPROVENANCE & SOURCE CLUES")
-            append(provenance.optString("summary", provenance.optString("label", provenance.optString("status", "Not checked"))))
+            append(provenance.optString("public_headline", provenance.optString("summary", provenance.optString("label", provenance.optString("status", "Not checked")))))
             val caseUrl = provenance.optString("case_url")
             if (caseUrl.isNotBlank()) append("\nEvidence record: ").append(caseUrl)
+            if (provenanceEvidence != null && provenanceEvidence.length() > 0) {
+                for (i in 0 until minOf(provenanceEvidence.length(), 4)) {
+                    val item = provenanceEvidence.optJSONObject(i) ?: continue
+                    val detail = item.optString("summary", item.optString("mechanism"))
+                    if (detail.isNotBlank()) append("\n• ").append(detail)
+                }
+            }
+            if (provenanceRuns != null && provenanceRuns.length() > 0) {
+                append("\nEvidence adapters:")
+                for (i in 0 until minOf(provenanceRuns.length(), 5)) {
+                    val item = provenanceRuns.optJSONObject(i) ?: continue
+                    val name = item.optString("adapter")
+                    val state = item.optString("status", item.optString("outcome"))
+                    if (name.isNotBlank()) append("\n- ").append(name).append(" : ").append(state)
+                }
+            }
+            if (knownCopies != null) {
+                append("\nKnown-copy matches: ")
+                    .append(knownCopies.optInt("exact"))
+                    .append(" exact · ")
+                    .append(knownCopies.optInt("near_duplicates"))
+                    .append(" near-duplicate · ")
+                    .append(knownCopies.optInt("possible_variants"))
+                    .append(" possible variants")
+                val items = knownCopies.optJSONArray("items")
+                if (items != null) for (i in 0 until minOf(items.length(), 3)) {
+                    val item = items.optJSONObject(i) ?: continue
+                    val url = item.optString("url", item.optString("source_url"))
+                    val title = item.optString("title", item.optString("label", "Known-copy reference"))
+                    if (url.isNotBlank()) append("\n• ").append(title).append("\n  ").append(url)
+                }
+            }
             val signals = json.optJSONArray("signals")
             if (signals != null && signals.length() > 0) {
                 append("\n\nMODEL SIGNALS")
@@ -411,10 +461,26 @@ class PrismMultimodalActivity : AppCompatActivity() {
                     val item = signals.optJSONObject(i) ?: continue
                     append("\n• ").append(item.optString("type"))
                     if (item.has("score")) append(" · ").append(String.format(java.util.Locale.US, "%.0f/100", item.optDouble("score") * 100))
+                    if (item.has("primary_logit")) {
+                        append(" · logit ").append(String.format(java.util.Locale.US, "%.3f", item.optDouble("primary_logit")))
+                        append(" · conservative threshold ").append(if (item.optBoolean("flagged_at_served_threshold")) "flagged" else "not flagged")
+                    }
                 }
             }
             append("\n\nPUBLIC CONTEXT")
             append("\nVisual search: ").append(matches.optString("status", "not checked"))
+            if (visualResults != null) {
+                for (frameIndex in 0 until minOf(visualResults.length(), 4)) {
+                    val frame = visualResults.optJSONObject(frameIndex) ?: continue
+                    val pages = frame.optJSONArray("pages_with_matching_images")
+                    if (pages != null) for (i in 0 until minOf(pages.length(), 3)) {
+                        val page = pages.optJSONObject(i) ?: continue
+                        val url = page.optString("url")
+                        val title = page.optString("pageTitle", url)
+                        if (url.isNotBlank()) append("\n• ").append(title).append("\n  ").append(url)
+                    }
+                }
+            }
             append("\nNews search: ").append(news.optString("status", "not checked"))
             val articles = news.optJSONArray("articles")
             if (articles != null) for (i in 0 until minOf(articles.length(), 5)) {
@@ -423,6 +489,14 @@ class PrismMultimodalActivity : AppCompatActivity() {
                 if (item.optString("url").isNotBlank()) append("\n  ").append(item.optString("url"))
             }
             append("\nFact-check lookup: ").append(factChecks.optString("status", "not checked"))
+            val factMatches = factChecks.optJSONArray("matches")
+            if (factMatches != null) for (i in 0 until minOf(factMatches.length(), 4)) {
+                val item = factMatches.optJSONObject(i) ?: continue
+                append("\n• ").append(item.optString("publisher", "Publisher"))
+                    .append(": ").append(item.optString("rating", "Rating not supplied"))
+                if (item.optString("title").isNotBlank()) append("\n  ").append(item.optString("title"))
+                if (item.optString("url").isNotBlank()) append("\n  ").append(item.optString("url"))
+            }
             val limitations = json.optJSONArray("limitations")
             if (limitations != null && limitations.length() > 0) {
                 append("\n\nLIMITATIONS")
@@ -437,22 +511,33 @@ class PrismMultimodalActivity : AppCompatActivity() {
         val verdict = provenance.optJSONObject("verdict") ?: JSONObject()
         val case = provenance.optJSONObject("case") ?: JSONObject()
         val evidence = provenance.optJSONArray("evidence")
+        val adapterRuns = json.optJSONArray("adapter_runs")
+        val publicResult = json.optJSONObject("public_result") ?: JSONObject()
         val news = json.optJSONObject("news") ?: JSONObject()
         val articles = news.optJSONArray("articles")
         return buildString {
             append("PRISM MEDIA REPORT\n")
             append("RISK STATUS: INCONCLUSIVE")
-            append("\nNo specialist AI/deepfake classifier ran because this APK has no hosted PRISM analysis URL.")
+            append("\nNo hosted PRISM detector URL is configured in this APK. Only direct provenance/news evidence checks were attempted.")
             if (mediaKind == Kind.IMAGE && json.optString("provenance_status") == "completed") {
                 append("\n\nPRIVATE PROVENANCE CHECK")
-                append("\n").append(verdict.optString("label", verdict.optString("code", "Evidence returned; no clear verdict")))
-                append("\n").append(verdict.optString("summary", "The provenance service returned evidence fields."))
+                append("\n").append(publicResult.optString("headline", verdict.optString("label", verdict.optString("code", "Evidence returned; no clear verdict"))))
+                append("\n").append(publicResult.optString("summary", verdict.optString("summary", "The provenance service returned evidence fields.")))
                 append("\nKnown-copy evidence is limited to the provider's corpus; this is not deepfake classification.")
                 if (case.optString("earliest_known_source").isNotBlank()) append("\nEarliest known source: ").append(case.optString("earliest_known_source"))
                 if (evidence != null) for (i in 0 until minOf(evidence.length(), 4)) {
                     val item = evidence.optJSONObject(i) ?: continue
                     append("\n• ").append(item.optString("summary", item.optString("mechanism")))
                 }
+                if (adapterRuns != null) {
+                    append("\nEvidence adapters:")
+                    for (i in 0 until minOf(adapterRuns.length(), 5)) {
+                        val item = adapterRuns.optJSONObject(i) ?: continue
+                        append("\n- ").append(item.optString("adapter"))
+                            .append(" : ").append(item.optString("status", item.optString("outcome")))
+                    }
+                }
+                if (publicResult.optString("caveat").isNotBlank()) append("\n").append(publicResult.optString("caveat"))
             } else if (mediaKind == Kind.VIDEO) {
                 append("\n\nVideo frame classification requires the PRISM hosted model endpoint.")
                 append("\nNo AI-generated or face-swap score was fabricated.")

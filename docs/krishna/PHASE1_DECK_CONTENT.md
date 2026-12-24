@@ -1,32 +1,30 @@
-# PRISM — Round 1 Presentation Outline
+# PRISM — Round 1 presentation outline
 
 **Event:** HackNova'27 2.0  
 **Challenge:** TrustAI — PS 4.3, protecting citizens from AI-enabled fraud and misinformation  
 **Project:** PRISM QuickLens
 
-The editable Round 1 deck is the submission-ready narrative. This outline records the intended sequence and keeps the deck aligned with the current prototype.
+The deck should present the current one-tap media scan and must separate implemented work from optional provider integrations.
 
-## Deck sequence
+## Suggested sequence
 
-1. **Cover:** PRISM QuickLens — a contextual trust lens for suspicious content.
-2. **Problem:** scam and misinformation content appears in the context people already trust; users face context switching, false certainty and privacy trade-offs.
-3. **Product thesis:** in-context inspection, offline-first triage, evidence separation and explicit uncertainty.
-4. **User flow:** open content, approve one-frame capture if needed, OCR locally, review text, run assessment and inspect the Trust Card.
-5. **Product visualisation:** editable vector previews of the home screen, contextual lens panel and Trust Card. These are design previews, not device screenshots.
-6. **Architecture:** Android input layer, on-device OCR/model, optional FastAPI evidence lane and result presentation.
-7. **Model evaluation:** synthetic holdout metrics, with sample size and false-positive rate disclosed; not real-world performance.
-8. **Privacy and responsible AI:** consent, local processing, opt-in reviewed-text lookup and uncertainty boundaries.
-9. **Implemented versus roadmap:** current frame-only OCR, English model and no media forensics/provenance.
-10. **Demo and team:** 90–120 second walkthrough and Krishna/Paarth ownership split.
-11. **Close:** trust should not require leaving the moment; the product says what it can assess and what it cannot.
+1. Cover — PRISM QuickLens, contextual media trust checker.
+2. Problem — synthetic media, impersonation and misleading claims circulate inside trusted apps.
+3. Product — choose/share media, approve one scan, receive one evidence report without typing a question.
+4. UX — screenshot/media intake, OCR, one-tap analysis and structured report.
+5. Architecture — Android OCR/client, local Imager-1-Pro image model, local GPTTrace v8 temporal video model, provenance/news adapters and optional Sightengine face model.
+6. Image model — Imager-1-Pro and its limits as a publisher-reported base model.
+7. Video model — GPTTrace v8, 16-frame temporal logit, fully generated video scope, face-swap limitation.
+8. Evidence — isGenAI provenance, GDELT public-news links, optional Google Fact Check and Cloud Vision reverse matching.
+9. Privacy/data — no user-media training, one-time consent, no PRISM raw-media retention, model licensing and upstream data caveats.
+10. Results — clearly distinguish publisher benchmarks, PRISM tests and unmeasured real-device/user-study performance.
+11. Demo/roadmap — tested flows, configured cloud endpoint, optional provider keys, audio/lip-sync next steps.
 
-## Demo and evaluation guardrails
+## Demo guardrails
 
-- Use only synthetic demo messages and screenshots.
-- Show Android MediaProjection consent and explain one-frame capture.
-- Do not claim whole-page/scroll-aware Gemini-style reasoning.
-- Do not claim pixel-level image, audio, voice-clone or video forensics.
-- Do not claim provenance/C2PA validation.
-- Do not imply that a no-match result proves a claim true.
-- Disclose that the offline English classifier uses synthetic data and is not real-world validated.
-- Show online lookup only when a reachable API and provider key are configured.
+- Demo only with media you are permitted to upload and use.
+- Never call the Imager publisher's validation metrics PRISM accuracy.
+- GPTTrace is not a universal face-swap detector; the publisher reports near-chance FaceForensics++ results and stock-footage false alarms.
+- The public evidence APIs do not search the entire internet.
+- If an external provider is not configured, show `not configured` or `inconclusive`; do not invent a result.
+- Do not claim the deployment is live until the Cloud Run workflow succeeds and the health endpoint has been checked.

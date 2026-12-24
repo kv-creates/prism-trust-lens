@@ -131,12 +131,12 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:buttonTint="@color/primary"
-                android:text="I approve a one-time scan of this selected media. PRISM may send it to its configured analysis and evidence providers. It is not saved by PRISM or used for training."
+                android:text="I approve a one-time scan of this selected media. PRISM may send it to its analysis and evidence providers. PRISM does not retain or train on it; providers process it under their own policies."
                 android:textColor="@color/onSurfaceVariant"
                 android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/tvGeminiStatus"
+                android:id="@+id/tvScanStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="7dp"
@@ -145,7 +145,7 @@
                 android:textSize="11sp" />
 
             <Button
-                android:id="@+id/btnAskPrism"
+                android:id="@+id/btnAnalyzeMedia"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginTop="11dp"
