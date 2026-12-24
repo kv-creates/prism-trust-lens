@@ -70,6 +70,21 @@ def test_video_scan_uses_sampled_frames_not_a_fake_video_verdict(monkeypatch):
     Image.new("RGB", (64, 64), (100, 100, 100)).save(frame, format="JPEG")
     monkeypatch.setattr(api, "_extract_video_keyframes", lambda data, seconds, count: [(i, frame.getvalue()) for i in range(6)])
     monkeypatch.setattr(api.local_imager_detector, "analyze_images", fake_local_result)
+    monkeypatch.setattr(
+        api.gpttrace_video_detector,
+        "analyze_video_bytes",
+        lambda data, seconds: {
+            "provider": "Local GPTTrace v8",
+            "status": "completed",
+            "primary_logit": 2.8,
+            "served_threshold": 2.0797,
+            "balanced_threshold": -0.0452,
+            "ai_at_served": True,
+            "ai_at_balanced": True,
+            "frames_analyzed": 16,
+            "logits_are_probabilities": False,
+        },
+    )
     response = client.post(
         "/v1/scan/video",
         files={"file": ("sample.mp4", b"not-a-real-video-decoder-is-mocked", "video/mp4")},
@@ -79,6 +94,9 @@ def test_video_scan_uses_sampled_frames_not_a_fake_video_verdict(monkeypatch):
     body = response.json()
     assert body["local_detector"]["frames_analyzed"] == 6
     assert body["modality"] == "video"
+    assert body["risk_level"] == "HIGH"
+    assert body["video_ai_detector"]["provider"] == "Local GPTTrace v8"
+    assert body["video_ai_detector"]["logits_are_probabilities"] is False
     assert any("audio track" in item for item in body["limitations"])
 
 
@@ -104,6 +122,8 @@ def test_capabilities_disclose_real_active_pipeline():
     assert payload["media_forensics"]["image"] == "local_imager_1_pro"
     assert payload["media_forensics"]["user_media_training"] is False
     assert payload["local_ai_image_detector"]["weights_license"] == "Apache-2.0"
+    assert payload["local_ai_video_detector"]["weights_license"] == "CC BY-SA 4.0"
+    assert payload["local_ai_video_detector"]["scope"].startswith("Fully AI-generated video")
     assert "cloud_multimodal_understanding" not in payload
 
 @pytest.mark.asyncio
