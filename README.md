@@ -1,57 +1,69 @@
-# PRISM QuickLens — TrustAI citizen media-checking assistant
+# PRISM QuickLens — automatic media trust checker
 
 **HackNova'27 2.0 · TrustAI · Problem Statement 4.3**
 
-PRISM helps citizens pause and inspect suspicious messages and media before acting. It combines an offline-first Android trust lens, on-device Gemini Nano visual Q&A (where supported), a synthetic-only image/video/audio artifact screen, published fact-check references and opt-in public-web visual matching.
+PRISM is an Android media-checking assistant with one action: select or share an image/video, approve its one-time scan, and receive an evidence report. The report combines model-specific AI-generation signals, provenance clues, public-source matches, OCR-extracted claim context and published fact-check references where configured.
 
-## What the prototype implements
+## What the current implementation does
 
-- **Text scams:** on-device English scam/manipulation signal assessment, with optional published claim-check references through the configured FastAPI service.
-- **Screen and image understanding:** one-frame Android MediaProjection capture after explicit consent; OCR text is returned for local text assessment and the captured image is passed to the media lab for visual reasoning.
-- **Gemini-style visual Q&A:** the Android ML Kit Prompt API sends selected images or up to eight sampled video frames to Gemini Nano on-device. If the device does not support it or AICore is unavailable, PRISM says so; it does not silently upload the media.
-- **Image, video and audio screens:** server-side forensic feature models trained only on procedurally generated illustrations, animation and generated TTS. These identify manipulation-like artifacts only within a narrow synthetic domain; they are not reliable general-purpose deepfake detectors.
-- **Reverse visual matching:** optional Google Cloud Vision Web Detection for matching pages, images and visually similar references; video search samples four keyframes from the first 30 seconds. Separate consent is required because selected media is sent to an external provider.
-- **Responsible output:** outputs are signals and uncertainty, not definitive “real/fake” claims. Feature contributions, held-out metrics, before/after subgroup gaps, data policy, privacy controls, model card and red-team plan are published.
+- **Image AI-generation screening:** locally hosted Imager-1-Pro (ConvNeXt-Base, 89M parameters) in the PRISM API container. The model is open-weight under Apache-2.0; the upstream card describes a Defactify training set with real photos and AI images generated using DALL·E 3, Midjourney v6, SDXL and SD3. The card's metrics are publisher-reported validation results for a base model, not independent PRISM results or a guarantee on current social-media generators.
+- **Video AI-generation screening:** locally hosted GPTTrace v8, a 16-frame temporal ONNX model. It targets fully AI-generated video—not classic face swaps. Outputs are logits with the publisher's conservative and balanced thresholds, not probabilities.
+- **Face-swap/deepfake specialist:** optional Sightengine `deepfake` model for image/video face manipulation; it requires server-side API credentials. Sightengine's `genai` model can also provide an additional image/video AI-generation signal. These are optional; the default local models do not require Gemini or a Gemini key.
+- **Provenance and source clues:** isGenAI private evidence check for supported images; it is not an AI detector and its known-copy corpus is not the whole internet.
+- **Public claim context:** GDELT DOC 2.0 news search, using OCR text from selected content; optional Google Fact Check Tools matches when an API key is configured.
+- **Reverse-image matching:** optional Google Cloud Vision Web Detection. Without its server-side credential this panel says not configured; no fake matching results are shown.
+- **Privacy:** one-time explicit approval before upload, 25 MiB file limit, short-lived decoder temp files, no raw upload retention by PRISM and no use of user uploads for training.
 
-## Training-data policy
+## One-tap Android flow
 
-The problem statement prohibits real personal data. Training therefore uses only generated non-identifiable illustrated avatars, generated animated clips and eSpeak/eSpeak NG text-to-speech audio (or procedural speech-like fallback signals). No real faces, voice recordings, identities, user uploads or scraped social-media clips are used for training. Real-world references enter only through opt-in published fact-check or visual-web search, not model training.
+1. Choose/share an image or video, or send one user-approved screen capture to PRISM.
+2. PRISM extracts visible text automatically with on-device OCR.
+3. Approve the one-time online scan and tap **Analyze media**.
+4. PRISM returns risk status, detector-specific scores/logits, provenance evidence, public links and limitations.
 
-## Repository map
+No manual question prompt is required. A missing model/provider result is `INCONCLUSIVE`; absence of a detection signal is never labelled as proof of real media.
 
-- Android: `apps/android/PRISMQuickLens/`
-- API and media pipeline: `services/api/`
-- Trained model assets and JSON model card: `services/api/models/`
-- Reproducible generator/training: `services/api/training/` and `services/api/train_forensics.py`
-- Metrics: `docs/EVALUATION_MULTIMODAL.md`
-- Data and privacy: `docs/DATA_POLICY_AND_PRIVACY.md`
-- Citizen comprehension protocol: `services/api/evaluation/COMPREHENSION_STUDY.md`
-- Red-team test plan: `services/api/evaluation/RED_TEAM_PLAN.md`
+## Local models and scope
+
+| Task | Model/service | What it does not claim |
+|---|---|---|
+| AI-generated images | Imager-1-Pro | Not a universal detector; publisher card says this is a base model and only reports its own validation split. |
+| Fully generated videos | GPTTrace v8 | Not a classic face-swap detector; published FaceForensics++ performance is near chance. |
+| Face swaps / manipulated faces | Optional Sightengine `deepfake` | Requires paid/provider credentials; not enabled until configured. |
+| Provenance / known copies | isGenAI | Not a deepfake classifier and not exhaustive web search. |
+| Claim context | GDELT + optional Fact Check Tools | GDELT covers monitored news sources, not the whole web; no match is not proof of truth. |
+
+### Data policy
+
+PRISM does not fine-tune on user uploads or private social-media content. The active models are public pretrained weights; their upstream training sets include both real examples and synthetic/AI-generated examples because a real-vs-generated classifier needs examples of both classes. The model cards and attribution/licence details are documented in `docs/MODEL_CARD_MULTIMODAL.md`. PRISM has not independently audited every upstream training item, and the Imager model card does not provide a full dataset-level rights audit; do not claim that audit is complete.
+
+### Deployment
+
+`services/api/Dockerfile` bundles both model weights, ONNX Runtime, PyTorch CPU and FFmpeg in the server image. GitHub is the source/build system, not the long-running inference server. The prepared GitHub Actions workflow deploys to Google Cloud Run in Mumbai (`asia-south1`) and builds a new Android APK containing the deployed HTTPS API URL.
+
+Required GitHub repository secrets:
+- `GCP_PROJECT_ID`
+- `GCP_WORKLOAD_IDENTITY_PROVIDER`
+- `GCP_SERVICE_ACCOUNT`
+
+Open **Actions → PRISM Cloud Run Deploy → Run workflow** after configuring Google Cloud Workload Identity Federation, APIs and IAM roles. The `min_instances=1` default keeps one warm instance on a best-effort basis and incurs ongoing charges; set 0 to scale to zero and accept cold starts. Follow `docs/CLOUD_DEPLOYMENT.md` for complete setup and limitations.
 
 ## Build and test
 
 Android (from `apps/android/PRISMQuickLens`):
-
 ```bash
 gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
 ```
 
-Backend (from `services/api`):
-
+Backend:
 ```bash
-python -m pip install -r requirements.txt
-python train_forensics.py --train-per-class 300 --test-per-class 150 --seed 20261224
-python -m pytest -q
+python -m pip install -r services/api/requirements.txt
+python -m pip install -r services/api/requirements-inference.txt
+cd services/api && python -m pytest -q
 ```
 
-The CI workflow installs eSpeak, retrains the synthetic models from the committed generator and runs all backend tests before packaging the Android debug APK.
+See `docs/MODEL_CARD_MULTIMODAL.md`, `docs/DATA_POLICY_AND_PRIVACY.md` and `docs/CLOUD_DEPLOYMENT.md`.
 
-## Provider configuration
+## Remaining limits
 
-- `PRISM_API_BASE_URL` is an Android Gradle property; it is blank by default. For the Android emulator, use `http://10.0.2.2:8000`.
-- `PRISM_FACTCHECK_API_KEY` and `PRISM_VISION_API_KEY` are server-only secrets. Never place them in the APK or commit them.
-- Set an HTTPS endpoint for a remotely reachable production build. Visual web search requires a configured Cloud Vision project/key and may incur provider quotas/charges.
-
-## Important limitations
-
-The image model's held-out synthetic accuracy is approximately 67% and recall is low at the chosen low-FPR threshold. Video/audio scores are high on a narrow synthetic benchmark but do not establish real-world generalization. Gemini Nano availability depends on supported Android hardware/software. Video reasoning samples frames, not every frame or audio. Public-web visual matches do not prove authenticity or origin. The citizen comprehension score and independent external red-team results are **not measured** yet; protocols are committed instead of fabricated results.
+Audio/voice-clone detection is not enabled in the current media scan. The GPTTrace model is slow on CPU (~55 seconds per clip per its publisher), has documented false alarms on some polished stock footage, and is weak on face swaps and partial edits. Imager-1-Pro's reported metrics are not independent PRISM results. Sightengine face/video coverage requires a separate provider account/key. GDELT/isGenAI can rate-limit or become unavailable. No provider searches the entire internet.
