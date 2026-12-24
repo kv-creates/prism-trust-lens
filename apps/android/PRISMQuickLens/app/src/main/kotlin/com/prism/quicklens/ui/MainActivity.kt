@@ -207,13 +207,13 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
                 } ?: intent.data
-                sharedUri?.let { uri ->
-                    startActivity(Intent(this, PrismMultimodalActivity::class.java).apply {
-                        action = Intent.ACTION_SEND
-                        type = type
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    })
+                sharedUri?.let { shared ->
+                    val mediaIntent = Intent(this, PrismMultimodalActivity::class.java)
+                    mediaIntent.setAction(Intent.ACTION_SEND)
+                    mediaIntent.setType(type)
+                    mediaIntent.putExtra(Intent.EXTRA_STREAM, shared)
+                    mediaIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(mediaIntent)
                     return true
                 }
             }
