@@ -138,10 +138,18 @@ class RealPrismApi(private val baseUrl: String) : PrismApi {
 object ApiClient {
     fun isConfigured(): Boolean = BuildConfig.PRISM_API_BASE_URL.isNotBlank()
 
-    fun create(): PrismApi {
-        check(isConfigured()) { "PRISM_API_BASE_URL was not configured for this build." }
-        return RealPrismApi(BuildConfig.PRISM_API_BASE_URL)
+    /**
+     * Optional API factory. A missing endpoint is a normal offline configuration,
+     * not an application-startup error.
+     */
+    fun createOrNull(): PrismApi? {
+        val endpoint = BuildConfig.PRISM_API_BASE_URL.trim()
+        return endpoint.takeIf { it.isNotBlank() }?.let(::RealPrismApi)
     }
+
+    /** Strict factory for call sites that explicitly require an online endpoint. */
+    fun create(): PrismApi = createOrNull()
+        ?: throw IllegalStateException("PRISM_API_BASE_URL was not configured for this build.")
 }
 
 private fun AnalyzeResponse.applyTo(local: ScanResult, queryTruncated: Boolean): ScanResult {
