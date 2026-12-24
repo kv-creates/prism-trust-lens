@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Fully on-device image screening model.
+ * Fully on-device image screening model, executed by the LiteRT CPU Interpreter.
  *
  * The upstream model is a small ResNet50 TFLite binary classifier. Its published
  * card reports about 84% validation accuracy after five epochs and warns about
