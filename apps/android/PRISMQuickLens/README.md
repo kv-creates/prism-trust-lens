@@ -7,7 +7,7 @@ Hackathon: HackNova'27 2.0 — TrustAI PS 4.3
 
 1. Choose or share an image/video, or approve one screen frame through Android's system capture dialog.
 2. Decode the selected media locally. Videos are sampled at up to six evenly spaced keyframes within the first 90 seconds.
-3. Run the bundled TFLite image classifier on an image or on each sampled video frame.
+3. Run the bundled `.tflite` image model with the LiteRT 2.4.1 CPU Interpreter on an image or on each sampled video frame.
 4. Run bundled ML Kit OCR on the same frames.
 5. Run the bundled English scam-signal model against extracted text. No prompt or typed query is needed for media scanning.
 6. Show the experimental media score, extracted-text risk signals and unverified items separately.
@@ -28,16 +28,16 @@ Video support is keyframe screening with an image model. It is not a temporal de
 
 From this directory:
 
-    gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
+    gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug connectedDebugAndroidTest
 
-The Gradle preBuild task fetches the pinned TFLite asset only when it is missing or invalid. The model is included in the generated APK; no download occurs during scanning.
+The Gradle preBuild task fetches the pinned `.tflite` asset only when it is missing or invalid. The model is included in the generated APK; no download occurs during scanning. CI boots an Android 14 emulator, creates the LiteRT Interpreter, and executes a model inference as a regression test for operator compatibility.
 
 ## Features
 
 - Floating lens and one-time system-authorized screen capture.
 - Android share-sheet entry points and image/video picker.
 - On-device OCR and text scam-signal scoring.
-- Bundled TFLite image screening and sampled video-frame screening.
+- Bundled LiteRT 2.4.1 image screening and sampled video-frame screening.
 - Local-only media consent and reports.
 - No API endpoint, network permission, cloud provider key or remote inference dependency.
 
