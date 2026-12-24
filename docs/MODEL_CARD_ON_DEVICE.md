@@ -8,13 +8,17 @@ This card describes the experimental image classifier bundled in PRISM QuickLens
 
 - Repository: juandaram/deepfake-detector on Hugging Face
 - Pinned source revision: bd7fe53
-- Reported architecture: ResNet50, TensorFlow Lite
+- Reported architecture: ResNet50, TensorFlow Lite model format (`.tflite`)
 - Reported input: RGB 128×128 image
 - Reported preprocessing: convert RGB, resize 128×128, divide pixel values by 255
 - Reported output: a scalar sigmoid score interpreted by the model card as the REAL-class score
 - License: MIT, as stated by the upstream model card
 
-PRISM uses a TFLite Android runtime and converts the real-class output to an experimental fake-like signal using 1 - realScore.
+PRISM executes the `.tflite` file with the standalone LiteRT 2.4.1 Android runtime using its CPU `Interpreter` API and converts the real-class output to an experimental fake-like signal using 1 - realScore.
+
+## Android runtime compatibility
+
+The shipped APK uses `com.google.ai.edge.litert:litert:2.4.1`. The previous TensorFlow Lite 2.16.1 runtime did not support the model's `FULLY_CONNECTED` built-in operator version 12, which prevented Interpreter creation. LiteRT is the maintained successor to TensorFlow Lite and keeps the CPU Interpreter API source-compatible. The Android CI emulator test loads this exact asset and executes inference.
 
 ## Upstream-reported evaluation
 
