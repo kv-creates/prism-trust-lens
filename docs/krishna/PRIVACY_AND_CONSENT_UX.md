@@ -5,40 +5,44 @@
 
 ## Privacy principles
 
-- **User controlled:** each item is selected, shared or typed by the user.
-- **No silent monitoring:** no background screen reading, window scraping or clipboard polling.
-- **No AccessibilityService:** PRISM does not read the accessibility tree of other applications.
-- **Local analysis:** selected images are processed with on-device OCR; extracted text is assessed by the on-device English model.
-- **No automatic upload:** the current Android scan flow does not send text or images to a server.
-- **Honest scope:** the FastAPI service is a separate scaffold and is not connected to the Android scan flow.
+- **User controlled:** content is typed, selected, shared, picked or captured only after a user action.
+- **No silent monitoring:** no AccessibilityService, background window scraping or clipboard polling.
+- **Local analysis first:** bundled OCR and the English scam-signal model run on-device.
+- **No automatic media upload:** selected images and one-frame screen captures are not sent as image files to the backend.
+- **Optional network evidence:** reviewed text is sent only when the user enables published fact-check lookup and the build has a configured API URL.
+- **Honest scope:** OCR is not image authentication; no audio/video forensics or provenance validation is implemented.
 
 ## What is stored
 
-- Scan history stores the scan type, a text preview (truncated to 100 characters), result state, scam-risk level, score field and timestamp in a local Room database.
-- App settings are stored locally using Jetpack Preferences DataStore.
-- The app does not retain image attachments in scan history.
-- Text previews may contain information the user scanned; history is local and should be cleared on shared devices.
+- Scan history stores a short text preview, result state, risk level, score field and timestamp in a local Room database.
+- Settings, including the online lookup opt-in, are stored using Preferences DataStore.
+- Image attachments and captured screen bitmaps are not retained in scan history.
+- Text previews can contain information the user chose to scan. Clear history on shared devices.
+- Android system app-storage controls can clear all app data; a separate in-app full app-data deletion flow is not implemented.
 
-## User controls currently implemented
+## User controls
 
 - **Floating lens:** enable/disable from Home or Settings; Android's Display over other apps permission is required.
-- **Scan history:** delete individual records and clear all history.
-- **Offline mode:** the current build keeps offline assessment enabled; online mode is not connected.
-- **App data deletion:** Android system app-storage controls can be used to clear all app data. A separate in-app “delete all data” flow is not implemented.
+- **Screen inspection:** Android MediaProjection system consent is requested for each capture session; the bubble hides during capture and is restored when OCR returns.
+- **Online fact-check lookup:** off by default. The setting is available only when the build has a configured API URL.
+- **Scan history:** delete individual records or clear all history.
+- **Offline path:** remains available without internet and always runs before any optional online lookup.
 
 ## Consent points
 
-1. **Onboarding:** explains the current scope, local OCR/model processing, stored history and overlay permission.
-2. **Overlay permission:** user grants Display over other apps in Android Settings before the floating lens appears.
+1. **Onboarding:** explains product scope, local OCR/model processing, optional online lookup, history and permissions.
+2. **Overlay permission:** user grants Display over other apps in Android Settings.
 3. **Selected text:** user selects text and invokes PRISM from Android's PROCESS_TEXT action in supported apps.
 4. **Share:** user explicitly invokes Share and chooses PRISM.
 5. **Image/screenshot:** user selects one item through the system picker.
-6. **Camera photo:** user launches the camera capture flow and confirms a photo.
-7. **Online verification:** not available in the current Android UI. The backend scaffold returns UNVERIFIED until an evidence provider is connected.
+6. **Camera photo:** user launches the camera capture flow.
+7. **Current-screen inspection:** user taps the floating lens action and approves Android's MediaProjection prompt; one visible frame is OCR'd on-device.
+8. **Online lookup:** user enables the optional setting; only reviewed text (up to 5,000 characters) is sent to the configured PRISM API.
 
 ## Transparency
 
-- The Trust Card identifies the scam-risk signal separately from media authenticity, claim credibility and provenance.
+- The Trust Card identifies the local scam-risk signal separately from published fact-check references, media authenticity and provenance.
+- no_match does not mean true; unavailable does not change the local score.
 - Unchecked dimensions remain NOT_CHECKED / NOT_ASSESSED.
-- No invented accuracy numbers or truth scores are shown.
-- No content is silently scanned or uploaded by the current Android scan flow.
+- Synthetic classifier metrics are not real-world accuracy estimates.
+- No content is silently scanned or automatically uploaded.

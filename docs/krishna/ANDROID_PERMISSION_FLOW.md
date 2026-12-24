@@ -4,42 +4,50 @@
 **Owner:** Krishna — Android + offline model  
 **Phase:** HackNova'27 2.0 — TrustAI PS 4.3
 
-## Permissions and entry points in the current build
+## Permissions and entry points
 
 | Capability | Android mechanism | Permission / consent | Current status |
 |---|---|---|---|
-| Floating lens | `TYPE_APPLICATION_OVERLAY` | User grants **Display over other apps** in Android Settings | Implemented |
-| Keep the lens available | Foreground service using `specialUse` | `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE`; ongoing notification; user enables the lens | Implemented |
-| Selected text | `ACTION_PROCESS_TEXT` | Android's own text-selection menu; supported apps only | Implemented |
-| Shared text or image | `ACTION_SEND` / `ACTION_SEND_MULTIPLE` | User invokes Share and chooses PRISM; Android grants URI access | Implemented |
-| Image or screenshot | System content picker via `GetContent` | User chooses a specific image; no broad gallery permission is needed | Implemented |
-| Camera photo | `TakePicture` + FileProvider | User launches the external camera app | Implemented |
-| Internet | Declared for the API boundary | No content is uploaded by the current Android scan flow | API scaffold only |
-| Live screen capture | MediaProjection | A system consent dialog would be required | Not implemented |
+| Floating lens | TYPE_APPLICATION_OVERLAY | User grants Display over other apps in Android Settings | Implemented |
+| Keep the lens available | Foreground service using specialUse | Foreground-service permissions and ongoing notification; user enables the lens | Implemented |
+| Selected text | ACTION_PROCESS_TEXT | Android text-selection menu; supported apps only | Implemented |
+| Shared text or image | ACTION_SEND / ACTION_SEND_MULTIPLE | User invokes Share and chooses PRISM | Implemented |
+| Image/screenshot | System content picker via GetContent | User chooses one image; no broad gallery permission | Implemented |
+| Camera photo | TakePicture + FileProvider | User launches camera capture flow | Implemented |
+| Current-screen inspection | MediaProjection + ScreenCaptureService | Android system consent for each capture session; media-projection foreground-service type | Implemented; one visible frame |
+| Optional online evidence | INTERNET + configured API base URL | User enables published fact-check lookup; provider key stays server-side | Implemented in client |
 
-## Actual permission flow
+## Actual screen-capture flow
 
-1. User opens PRISM and enables the floating lens.
-2. PRISM opens Android's **Display over other apps** settings when needed.
-3. After permission is granted, PRISM starts its user-visible overlay foreground service and shows an ongoing notification.
-4. User taps the bubble. A compact contextual action panel appears.
-5. The user chooses paste/type text, chooses an image/screenshot, or opens the full PRISM app.
-6. For selected text, the user selects text in the source app and chooses PRISM from Android's text-selection toolbar. Apps that do not expose this action can use Share or copy/paste.
-7. The user reviews OCR text, then starts the local English scam-signal assessment.
+1. User enables the floating lens and grants overlay permission.
+2. User switches to the app or page they want to inspect.
+3. User taps the floating PRISM bubble and selects Inspect current screen.
+4. PRISM hides the floating bubble so it is not included in the frame.
+5. A transparent consent activity launches Android's MediaProjection system dialog while the source app remains visible.
+6. After consent, ScreenCaptureService captures one visible display frame.
+7. Bundled ML Kit Latin OCR extracts readable text on-device.
+8. The user reviews the text and chooses whether to analyse it.
+9. After OCR returns, the floating lens is restored if its saved setting is enabled.
+
+The feature does not capture a full scrollable page, continuously monitor the display or expose protected/secure content. The bitmap is not uploaded.
+
+## Other content routes
+
+- PROCESS_TEXT for compatible selected-text actions.
+- Share sheet for user-selected text or images.
+- System picker for a user-selected image/screenshot.
+- Camera photo through the external camera activity.
+- Manual paste/type.
 
 ## Privacy boundaries
 
 - No AccessibilityService.
 - No hidden window scraping or automatic screen reading.
 - No silent clipboard polling.
-- No automatic upload of text or images from the Android app.
-- Images are used as user-selected OCR input; OCR does not authenticate image pixels.
-- Scan history stores a short text preview and result locally. The user can delete individual records or clear history.
+- OCR and the offline model run on-device.
+- Only reviewed text can be sent to the optional API, and only after online lookup is enabled.
+- Scan history stores a short preview and result locally; the user can delete individual records or clear history.
 
 ## Foreground service declaration
 
-The floating overlay is declared as a `specialUse` foreground service because it is a user-enabled, persistent, visible overlay rather than a data-sync task. The manifest includes a subtype description. If distributing through Google Play, the matching special-use declaration must also be completed and reviewed in Play Console.
-
-## Explicitly not implemented
-
-MediaProjection screen capture is not part of this build. The UI does not claim that PRISM can inspect a live screen automatically.
+The floating overlay is declared as a specialUse foreground service because it is a user-enabled, persistent, visible overlay. The screen-capture service uses the mediaProjection foreground-service type. If distributing through Google Play, complete the matching special-use declaration and review the platform requirements in Play Console.

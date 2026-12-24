@@ -5,54 +5,49 @@
 
 ## Current baseline
 
-The repository contains an Android proof of concept, an offline English text-risk model, a FastAPI verification scaffold, a shared API contract and Round 1 documentation.
+The repository contains an Android proof of concept, an offline English scam/manipulation signal model, a FastAPI published fact-check lookup path, a shared API contract, automated tests and a Round 1 submission deck.
 
 ### Krishna — Android and offline ML
 
-- Android application and visual system.
+- Android app and visual system.
 - Floating contextual lens and overlay permission flow.
-- Android selected-text, share, image-picker and camera entry points.
-- Bundled on-device Latin OCR.
-- Offline TF-IDF + Logistic Regression scam-signal model and model export pipeline.
-- Trust Card, local history, privacy controls, Android tests and integration.
+- Android selected-text, Share, image-picker and camera entry points.
+- One-frame user-consented MediaProjection capture and on-device OCR.
+- Offline TF-IDF + Logistic Regression scam-signal model.
+- Optional /v1/analyze client adapter, Trust Card, history and privacy controls.
+- Mobile tests, integration and demo documentation.
 
 ### Paarth — backend and responsible-AI evaluation
 
-- FastAPI verification service and provider integration.
-- Trusted-source evidence retrieval and claim verification.
-- Evidence provenance, corroboration and safe failure behaviour.
-- Fairness evaluation protocol and measured language/content slices.
-- Backend red-team tests, model/system card and evaluation reports.
+- FastAPI analysis endpoint and Google Fact Check Tools provider.
+- Published ClaimReview retrieval and safe no-match/unavailable states.
+- Request validation, bounded queries, privacy and backend tests.
+- Fairness/red-team evaluation protocol, model/system card and evaluation reports.
 
-The existing API service is a scaffold and currently returns UNVERIFIED. Trusted-source retrieval and claim verdicts are not implemented yet.
+## Current proof-of-concept limits
 
-## Round 1 submission
+- One visible screen frame only; no scroll-aware page capture or continuous monitoring.
+- OCR does not authenticate image pixels.
+- No audio, voice-clone or video forensics.
+- No Content Credentials/C2PA provenance validation.
+- English/Latin-oriented OCR and classifier; Hindi/Marathi not validated.
+- Synthetic classifier data only; no production real-world performance claim.
+- Online lookup requires a reachable configured API and server-side provider key.
 
-- Problem statement and PS 4.3 mapping.
-- Distinctive USP and architecture.
-- Android proof-of-concept storyboard and screenshots.
-- Shared API contract and team responsibility split.
-- Model card, fairness plan, limitations and validation plan.
-- Clear separation between implemented capabilities and proposed capabilities.
+## Next engineering priorities
 
-## Phase 2 engineering priorities
-
-1. Validate the Android UI, selected-text action, picker, Share and overlay on representative devices.
-2. Add instrumentation and repeatable tests for permission and lifecycle behaviour.
-3. Implement a reviewed trusted-source provider behind the FastAPI contract.
-4. Add source provenance, independent corroboration and conflict handling.
-5. Integrate the online path only with explicit per-scan consent and offline fallback.
-6. Build properly licensed/consented evaluation sets and report precision, recall, FPR and calibration by language and input type.
-7. Expand media forensics and languages only after separate evaluation.
+1. Validate overlay, MediaProjection grant/cancel/stop and OCR on representative physical Android devices.
+2. Exercise backend matched, no-match, unavailable, timeout and malformed-response states end-to-end.
+3. Host the API over HTTPS with access controls, rate limits, secret management and monitoring.
+4. Build representative, consented and properly licensed datasets.
+5. Report precision, recall, F1, false-positive rate, calibration and subgroup results by language/content type.
+6. Research image/audio/video forensics separately; integrate only after independent evaluation.
+7. Explore scroll-aware screen context only with platform-compliant permissions and clear user consent.
 
 ## Release gates
 
-- No claim of Hindi/Marathi model support before measured validation.
-- No factual verdict without traceable trusted evidence.
-- No deepfake detection claim before an integrated and evaluated media model.
+- No Hindi/Marathi support claim before measured validation.
+- No factual verdict without traceable evidence.
+- No deepfake-detection claim before a media model is integrated and evaluated.
 - No production accuracy claim based only on synthetic data.
-- Keep UNVERIFIED as the default when evidence is insufficient.
-
-## Scope note
-
-The existing pre-hackathon proof of concept should be disclosed if event rules restrict pre-existing code as part of a Phase 2 prototype. Use the organisers' instructions to decide what can be reused during the 36-hour build.
+- NO_MATCH and UNAVAILABLE remain explicit uncertainty states.

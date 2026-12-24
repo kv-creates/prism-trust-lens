@@ -1,44 +1,61 @@
-# Offline and Online Experience
+# Offline and Optional Online Experience
 
-## Current Android proof of concept
+**Project:** PRISM QuickLens  
+**Current build:** Android offline-first proof of concept
 
-**Offline-only in the current scan flow.** The Android app does not upload user text or image content for analysis.
+## Default path — on-device
 
-### Text input
+1. The user provides text through Android PROCESS_TEXT, Share, paste/type, image OCR or a user-approved current-screen capture.
+2. OCR for selected images and screen captures runs on-device with the bundled ML Kit Latin recognizer.
+3. The offline English TF-IDF + Logistic Regression model assesses scam/manipulation language signals.
+4. The Trust Card reports the local risk result and keeps claim evidence, media authenticity and provenance separate.
+5. Scan history and settings remain on-device.
 
-1. User provides text through paste/type, Android PROCESS_TEXT or Share.
-2. The local TF-IDF + Logistic Regression model assesses English scam/manipulation signals.
-3. The app creates a Trust Card.
-4. Claim credibility, media authenticity and provenance remain NOT_CHECKED / NOT_ASSESSED.
+The offline assessment works without internet and does not send selected text or captured frames to a server.
 
-### Image input
+## Current-screen inspection
 
-1. User selects an image or screenshot.
-2. Bundled ML Kit Latin OCR extracts visible text on-device.
-3. User reviews or edits the extracted text.
-4. The same English scam-signal model assesses the text.
+- The user taps Inspect current screen from the floating lens.
+- The floating lens hides so it is not included in the capture.
+- A transparent consent activity launches Android's MediaProjection system dialog while the source app remains visible.
+- Each capture requires Android's explicit consent.
+- PRISM captures one visible display frame and performs OCR locally.
+- The captured bitmap is not sent to the backend. The user reviews extracted text before choosing to analyse it.
+- This does not read a full scrollable page, inspect protected/secure content or run continuously.
 
-OCR is not image authentication. No deepfake or pixel-manipulation verdict is produced.
+## Optional online published fact-check lookup
 
-### Limitations
+Online lookup is off by default and controlled by the Optional published fact-check lookup setting.
 
-- English-only text classifier.
-- Latin OCR only in this build.
-- Synthetic training/test data; the checked-in evaluation set contains 68 synthetic held-out samples.
-- Reported synthetic metrics: precision 0.86, recall 0.8958, F1 0.8776, false-positive rate 0.35. These are not real-world accuracy figures.
-- Hindi/Marathi performance has not been tested.
+When both conditions are true:
+- the user has enabled the setting; and
+- the app build contains a configured PRISM API base URL,
 
-## Backend scaffold
+the app sends reviewed text (maximum 5,000 characters) to Paarth's FastAPI POST /v1/analyze endpoint. The backend may query Google Fact Check Tools using a server-side key and returns published ClaimReview references.
 
-A FastAPI scaffold exists separately under `services/api/`. It has `GET /health` and `POST /api/v1/verify`. Until a trusted evidence provider is implemented, it deliberately returns UNVERIFIED with no evidence. The Android UI does not yet call this service.
+Android displays publisher, title, publisher rating, review date and source URL as reported. Publisher ratings are not converted into a PRISM true/false verdict.
 
-## Planned online mode
+The default CI APK has no API base URL configured, so the optional online toggle is disabled. A live endpoint and server-side provider key are required for online results.
 
-Online verification may be added only after:
-- The user explicitly opts in for each verification.
-- Raw media remains local by default; only user-approved extracted text is sent.
-- Every evidence item has source, URL, publication date, retrieval time and excerpt.
-- The backend returns UNVERIFIED on provider failure, missing evidence or conflict.
-- Timeouts, rate limits, safe URL handling and privacy controls are tested.
+## Result semantics
 
-Do not describe online claim verification as a current app capability.
+| State | Meaning |
+|---|---|
+| matched | One or more published fact-check references were returned. |
+| no_match | No matching published review was found. This does not prove the claim true. |
+| unavailable | Provider, configuration or network lookup was unavailable. Local risk remains visible. |
+| not_checked_offline | No online lookup was requested. |
+
+A low scam-risk score is not a safety guarantee. A missing fact-check result is not proof of truth. OCR does not authenticate image pixels.
+
+## Current limits — do not claim in the demo
+
+- Whole-page or scroll-aware screen reasoning.
+- General visual reasoning over arbitrary screen elements.
+- Pixel-level image manipulation or deepfake detection.
+- Audio, voice-clone or video forensics.
+- Content Credentials/C2PA or other provenance verification.
+- Validated Hindi or Marathi model/OCR performance.
+- Real-world fraud-detection accuracy.
+
+The current classifier is English-oriented and uses synthetic training/evaluation data. Its reported metrics are not real-world performance estimates.
