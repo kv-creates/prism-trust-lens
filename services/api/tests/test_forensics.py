@@ -206,3 +206,30 @@ async def test_sightengine_video_response_aggregates_frame_scores(monkeypatch):
     assert result["deepfake_score"] == 0.9
     assert result["frames_analyzed"] == 2
     assert result["deepfake_frame_scores"] == [0.1, 0.9]
+
+
+def test_gpttrace_uses_publisher_thresholds_and_logit_semantics():
+    import numpy as np
+    from app.forensics.gpttrace_video import GptTraceVideoDetector
+
+    class FakeSession:
+        def run(self, names, feed):
+            assert feed["frames"].shape == (1, 16, 448, 448, 3)
+            return [
+                np.array([1.3], dtype=np.float32),
+                np.array([[2.2] * 16], dtype=np.float32),
+            ]
+
+    detector = GptTraceVideoDetector(
+        session=FakeSession(),
+        config={"primary": "frames", "thresholds": {"frames": {"served": 2.0797, "balanced": -0.0452}}},
+    )
+    detector._sample = lambda path, max_seconds: (
+        np.zeros((16, 448, 448, 3), dtype=np.uint8),
+        {"frames_analyzed": 16, "analyzed_window_seconds": 30.0},
+    )
+    result = detector.analyze_video_bytes(b"demo-video", max_seconds=30)
+    assert result["primary_logit"] == 2.2
+    assert result["ai_at_served"] is True
+    assert result["ai_at_balanced"] is True
+    assert result["logits_are_probabilities"] is False
