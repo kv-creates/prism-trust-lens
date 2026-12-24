@@ -1,22 +1,46 @@
 # PRISM data policy and privacy safeguards
 
-## Training-data policy
+## Android runtime data flow
 
-PRISM does not train or fine-tune on user uploads, private social-media media, or identifiable user data. It uses published pretrained model weights. The two active model publishers describe training data that contains **both real media and AI-generated/synthetic media**; both classes are necessary to learn a real-vs-generated decision. PRISM does not claim to have trained these upstream models itself.
+The shipped Android client is offline-only:
 
-- **Imager-1-Pro:** its upstream model card reports training on Defactify, with real photographs and AI-generated examples from DALL·E 3, Midjourney v6, SDXL and Stable Diffusion 3. The card lists Apache-2.0 for the weights but does not provide a complete per-image dataset-rights audit. PRISM has not independently audited the underlying images or verified every upstream licence.
-- **GPTTrace v8:** its upstream model card reports real and generated videos from datasets it says permit commercial use, and releases weights under CC BY-SA 4.0. The card also states that three training groups were withdrawn after training when the publisher identified children and public figures in source footage; the released weights were not retrained. PRISM documents this caveat and does not claim an independent audit of every frame.
-- **Sightengine:** optional third-party classifier; its internal training data is not controlled or audited by PRISM.
+- No Internet or network-state permission is declared in the Android manifest.
+- Selected images, videos, screenshots and extracted OCR text stay on the device.
+- The TFLite image classifier, ML Kit OCR and English scam-signal model run locally.
+- The app does not upload media, contact a model provider, run remote inference or require an API key.
+- Android system consent is required before one-frame screen capture. A separate PRISM confirmation starts a selected-media scan.
+- Raw media is not added to scan history. Text previews and risk summaries may be stored locally by the app's history feature.
 
-Training-data license and model-weight license are distinct. A model's open weight license does not itself prove every underlying training item was openly licensed. The current upstream dataset-rights audit is incomplete for Imager-1-Pro; do not market PRISM as having independently verified that audit.
+The user can delete local scan history in Privacy & Settings. The floating lens is opt-in and does not use an AccessibilityService or continuous screen recording.
 
-## Runtime privacy
+## Bundled models and training data
 
-- Android captures only one screen frame after the system MediaProjection approval. It does not continuously record or silently read other apps.
-- A separate explicit PRISM checkbox authorizes the selected media to be sent once to the PRISM API and the evidence providers enabled on that server.
-- The Android client runs OCR locally. Extracted text can be included as context for news/fact-check lookups.
-- API uploads are memory-processed and capped at 25 MiB. Video decoder temporary files are removed in a `finally` cleanup path. PRISM does not persist raw uploaded media or use it for training.
-- isGenAI is requested with private/no-public-receipt settings. GDELT receives extracted claim text, not the raw media. Optional Sightengine and Google Cloud Vision receive media when their adapters are enabled.
-- Provider keys are server-only secrets and must never be packaged in the APK or committed to GitHub.
+### Experimental image classifier
 
-Privacy limits: third-party providers process data under their own terms and retention rules; PRISM cannot make their retention promises. In the recommended local-network setup, the computer running the API processes media in memory. The demo API has no user authentication; keep it on a trusted private Wi-Fi network, do not port-forward it, and do not expose it to the public internet.
+- Upstream: juandaram/deepfake-detector on Hugging Face
+- Pinned source revision: bd7fe53
+- Model format: TensorFlow Lite, ResNet50, RGB input 128×128, float32, normalized to [0, 1].
+- Output: scalar real-class score; PRISM reports 1 minus that value as an experimental fake-like score.
+- License: MIT (per upstream model card).
+- Upstream model-card metrics: approximately 84% validation accuracy after five training epochs. The same card warns the model may be biased toward the FAKE class and works best on images similar to its training dataset.
+- PRISM has not independently reproduced the results, audited the upstream dataset, calibrated the score or validated it across current image generators and image transformations.
+
+The score is not a calibrated probability. It must not be presented as proof of authenticity or manipulation, and a low score must never be turned into a "real" verdict.
+
+### Video
+
+The image classifier is applied to up to six sampled keyframes from the first 90 seconds of a selected video. The model was not documented as a temporal video detector and PRISM does not claim it detects face swaps, lip-sync, audio manipulation or synthetic video sequences. Frame averages are experimental screening summaries only.
+
+### OCR and scam text
+
+- ML Kit's bundled Latin OCR runs locally.
+- The existing scam_model.json model runs locally in Kotlin and screens English wording patterns.
+- Text-risk output is not fact verification. Non-English performance is not validated.
+
+## Build-time model download
+
+The Android Gradle build downloads the pinned model asset from the upstream Hugging Face repository revision bd7fe53 when the asset is not already present. This is a build-time dependency only; the downloaded file is bundled into the APK. The installed app does not fetch model weights or call network services at runtime.
+
+## Static website
+
+GitHub Pages serves static site files only. It has no inference endpoint, does not receive user media and does not host PRISM model execution.
