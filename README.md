@@ -1,67 +1,54 @@
-# PRISM QuickLens — automatic media trust checker
+# PRISM QuickLens — offline-first media trust lens
 
 **HackNova'27 2.0 · TrustAI · Problem Statement 4.3**
 
-PRISM is an Android trust lens for selected content. Select/share an image or video, or approve one screen capture; PRISM extracts readable text on-device and creates an evidence report without asking the user to type a prompt.
+PRISM QuickLens is an Android overlay and media checker for content the user explicitly selects. Its shipped Android pipeline is **on-device only**: it does not require a hosted API, cloud inference, a Gemini key, an account or a network connection to scan media.
 
-## What is implemented
+## Android inference architecture
 
-- Android floating lens, selected text, share-sheet input, image/video picker and one-frame screen capture after Android consent.
-- On-device ML Kit OCR and an offline English scam-signal model.
-- Local API inference with Imager-1-Pro for AI-generated images and GPTTrace v8 for fully AI-generated videos.
-- Provenance and public-news evidence adapters; optional provider integrations are disabled unless their server-side credentials are configured.
-- Evidence-first results: unavailable or missing signals stay inconclusive and are never labelled proof of authenticity.
+- **Image screening:** a bundled TensorFlow Lite ResNet50 classifier runs on the phone. It emits an experimental fake-like score; this score is not a calibrated probability or a forensic verdict.
+- **Video screening:** PRISM samples up to six frames from the first 90 seconds and runs the image classifier on each frame. This is keyframe screening only, not a temporal video model, face-swap detector or lip-sync detector.
+- **Text extraction:** bundled ML Kit OCR reads visible text from the selected image, sampled video frames or one user-approved screen capture.
+- **Scam screening:** the existing bundled English text model runs on the extracted text. It reports suspicious wording patterns, not whether a claim is true.
+- **Privacy:** the Android manifest has no Internet or network-state permission. The selected image/video and OCR text are not uploaded. Model weights are bundled into the APK at build time.
 
-## Free deployment: run the models on your own computer
+The app does not silently monitor the screen. Android's system screen-capture consent is required for a one-frame screen inspection, and PRISM has a separate confirmation before scanning selected media.
 
-**No cloud hosting account, billing account, Gemini key or paid inference API is required.**
+## Important model caveat
 
-The Android app connects over your private Wi-Fi to a PRISM API running on your own Windows/macOS/Linux computer. The models execute on that computer. Run the setup script:
+The image model is juandaram/deepfake-detector, distributed under MIT. Its upstream model card reports about 84% validation accuracy after five training epochs and warns that it may be biased toward flagging images as fake. PRISM has not independently reproduced those metrics. We therefore expose its output only as an experimental signal:
 
-- Windows: `powershell -ExecutionPolicy Bypass -File .\deploy\local\start-prism.ps1`
-- macOS/Linux: `bash deploy/local/start-prism.sh`
+- A high score is a reason to verify the media independently, not proof it is fake.
+- A low score is not proof that media is genuine.
+- Out-of-domain, compressed, cropped, screenshotted or edited media may produce unreliable results.
 
-The script installs a local Python environment, CPU PyTorch, ONNX Runtime and API dependencies, then starts the server on port 8000. On the first scan, the model weights are downloaded from their public model repositories. The Android app's **Privacy & settings → Your local AI server** section lets you enter the computer's LAN URL, test it and save it. Keep both devices on the same trusted Wi-Fi and keep the computer running.
+See docs/MODEL_CARD_ON_DEVICE.md for the exact input/output contract and limitations.
 
-See [the local server guide](deploy/local/README.md) for setup, hardware expectations, firewall guidance and limitations. Do not port-forward this unauthenticated demo server or expose it to public networks.
+## Build and get the APK
 
-## Models and limitations
+Open apps/android/PRISMQuickLens in Android Studio or run:
 
-| Task | Model/service | Scope |
-|---|---|---|
-| AI-generated images | Imager-1-Pro, Apache-2.0 weights | Image generation screening; publisher metrics are not independent PRISM results. |
-| Fully AI-generated video | GPTTrace v8, CC BY-SA 4.0 weights | Temporal video screening; not classic face swaps, lip-sync or voice cloning. CPU inference can be slow. |
-| Scam/manipulation text | Bundled offline English model | Signal screening only; Hindi/Marathi validation is incomplete. |
-| Public context | GDELT DOC 2.0, optional Fact Check Tools | Monitored sources, not the entire internet. |
-| Provenance | isGenAI adapter | Provenance/known-copy clues, not a deepfake classifier. |
+    gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
 
-GDELT and the isGenAI adapter may make outbound public-evidence requests after a user-approved scan. These are not the local model-inference host. Their availability and rate limits are outside PRISM's control.
+The Gradle build downloads the pinned, MIT-licensed TFLite model from its immutable Hugging Face revision if the asset is not already present, validates the TFLite file header and bundles it into the APK. **This is a build-time download only.** The installed application runs inference without a network permission.
 
-## Privacy
+GitHub Actions runs Android unit tests, lint and APK packaging. Download the PRISM-QuickLens-debug artifact from a successful Actions run. The APK artifact is a debug build, not a Play Store release.
 
-- No hidden continuous screen reading and no AccessibilityService.
-- One-time Android screen-capture consent and one-time media-scan consent.
-- PRISM does not store raw media uploads or use user submissions for training.
-- Public evidence providers have their own processing and retention policies. Review the consent text before scanning.
-- Keep the local API on a trusted private network. It is a demo service without user authentication.
+## Static website
 
-## Build and test
+The site/ directory contains only static HTML, CSS and JavaScript. The GitHub Pages workflow publishes that directory; it never hosts inference, model weights, an API or user media. Enable GitHub Pages with **Build and deployment → GitHub Actions** in repository settings.
 
-Android (from `apps/android/PRISMQuickLens`):
+This repository is currently private. GitHub Pages availability for a private repository depends on the GitHub plan; making this repository public would expose all source and history, so PRISM does not change repository visibility automatically.
 
-```bash
-gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug
-```
+## What is not included in offline mode
 
-Backend (from `services/api`):
+- Public news search and published fact-check database lookups.
+- Provenance or known-copy lookups.
+- A validated temporal video detector, face-swap/lip-sync model or voice-clone detector.
+- Fully validated Hindi/Marathi OCR and scam-language classification.
 
-```bash
-python -m pip install -r requirements.txt
-python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements-inference.txt
-python -m pytest -q
-```
+These capabilities are reported as not checked rather than silently replaced with fabricated evidence. The old FastAPI model server remains in services/api/ as a separate research prototype only; it is not packaged, called or required by the Android app.
 
-The GitHub Actions workflow runs Android build/lint/tests and backend tests, then publishes a debug APK artifact. GitHub Actions builds the APK; it does not host the model server.
+## Privacy and data policy
 
-See [API documentation](services/api/README.md), [model card](docs/MODEL_CARD_MULTIMODAL.md), [privacy policy](docs/DATA_POLICY_AND_PRIVACY.md) and [local deployment guide](deploy/local/README.md).
+See docs/DATA_POLICY_AND_PRIVACY.md, the Android client guide in apps/android/PRISMQuickLens/README.md and docs/architecture/system-overview.md.
