@@ -540,6 +540,16 @@ class FloatingLensService : Service() {
 
     private fun openPrism(action: String) {
         removeActionPanel()
+        if (action == MainActivity.ACTION_SCREEN) {
+            // Do not foreground PRISM's opaque MainActivity: it would be the screen
+            // captured by MediaProjection instead of the app the user is inspecting.
+            hideFloatingLens()
+            val consent = Intent(this, ScreenCaptureConsentActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION
+            }
+            startActivity(consent)
+            return
+        }
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
