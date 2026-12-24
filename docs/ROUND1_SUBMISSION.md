@@ -34,7 +34,7 @@ Rather than another chat interface that asks users to paste content, PRISM offer
 - Offline English TF-IDF + Logistic Regression scam/manipulation signal model.
 - Trust Card with distinct risk, claim-check, media-authenticity and provenance states.
 - Local scan history and privacy controls.
-- Optional Android client for Paarth's \`POST /v1/analyze\` API. It is off by default and requires a configured base URL and Fact Check Tools provider key.
+- Optional Android client for Paarth's `POST /v1/analyze` API. It is off by default and requires a configured base URL and Fact Check Tools provider key.
 
 ## What is not implemented
 
