@@ -20,7 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import com.prism.quicklens.BuildConfig
+import com.prism.quicklens.network.PrismServerConfig
 import com.prism.quicklens.R
 import com.prism.quicklens.di.AppModule
 import kotlinx.coroutines.Dispatchers
@@ -255,10 +255,11 @@ class PrismMultimodalActivity : AppCompatActivity() {
                 val bytes = withContext(Dispatchers.IO) { readSelectedMediaBytes() }
                 val contextText = extractOcrContext()
                 status.text = "Running automatic checks…"
-                val response = if (BuildConfig.PRISM_API_BASE_URL.isNotBlank()) {
+                val localServerUrl = PrismServerConfig.get(this@PrismMultimodalActivity)
+                val response = if (localServerUrl.isNotBlank()) {
                     try {
                         withContext(Dispatchers.IO) {
-                            postPrismScan(bytes, current, contextText)
+                            postPrismScan(localServerUrl, bytes, current, contextText)
                         }
                     } catch (serverError: Exception) {
                         val direct = withContext(Dispatchers.IO) { runDirectEvidenceChecks(bytes, current, contextText) }
@@ -281,8 +282,8 @@ class PrismMultimodalActivity : AppCompatActivity() {
         }
     }
 
-    private fun postPrismScan(bytes: ByteArray, mediaKind: Kind, contextText: String): JSONObject {
-        val base = BuildConfig.PRISM_API_BASE_URL.trim().trimEnd('/')
+    private fun postPrismScan(baseUrl: String, bytes: ByteArray, mediaKind: Kind, contextText: String): JSONObject {
+        val base = baseUrl.trim().trimEnd('/')
         val mime = uri?.let { contentResolver.getType(it) } ?: "image/jpeg"
         val filename = (uri?.let { displayName(it) } ?: "prism-screen.jpg").replace("\"", "")
         val fields = linkedMapOf("consent" to "true", "context_text" to contextText.take(5000))
@@ -563,10 +564,10 @@ class PrismMultimodalActivity : AppCompatActivity() {
     private fun refreshState() {
         val current = kind
         analyze.isEnabled = current == Kind.IMAGE || current == Kind.VIDEO
-        status.text = if (BuildConfig.PRISM_API_BASE_URL.isBlank()) {
-            "Direct public evidence checks are available. Full local-model classification needs the hosted PRISM service."
+        status.text = if (PrismServerConfig.get(this).isBlank()) {
+            "Offline mode. Connect your own computer's PRISM server for local AI image/video classification."
         } else {
-            "One-tap scan will use the PRISM local model and configured evidence providers after your consent."
+            "Ready. One-tap scan will use your computer's local PRISM models after your consent."
         }
     }
 
