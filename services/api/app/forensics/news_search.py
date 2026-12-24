@@ -18,7 +18,7 @@ class GDELTSearch:
     def _query(text: str) -> str:
         # OCR content can contain personal contact/payment details. Remove those
         # before sending even a short claim-context query to a public search provider.
-        cleaned = re.sub(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", " ", text)
+        cleaned = re.sub(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\b", " ", text)
         cleaned = re.sub(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)", " ", cleaned)
         cleaned = re.sub(r"(?<!\w)\d{8,}(?!\w)", " ", cleaned)
         cleaned = re.sub(r"[^\w\s-]", " ", cleaned, flags=re.UNICODE)
