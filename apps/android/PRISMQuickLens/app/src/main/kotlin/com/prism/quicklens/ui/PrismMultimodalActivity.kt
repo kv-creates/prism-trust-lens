@@ -166,15 +166,22 @@ class PrismMultimodalActivity : AppCompatActivity() {
         refreshState()
     }
 
-    private fun decodeImage(item: Uri): Bitmap? = try {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(item)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (bounds.outWidth / sample > 1280 || bounds.outHeight / sample > 1280) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        contentResolver.openInputStream(item)?.use { BitmapFactory.decodeStream(it, null, options) }
-    } catch (_: Exception) { null }
+    private fun decodeImage(item: Uri): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(item)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                null
+            } else {
+                var sample = 1
+                while (bounds.outWidth / sample > 1280 || bounds.outHeight / sample > 1280) sample *= 2
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                contentResolver.openInputStream(item)?.use { BitmapFactory.decodeStream(it, null, options) }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun showPreview(bitmap: Bitmap?) {
         if (bitmap == null) return
