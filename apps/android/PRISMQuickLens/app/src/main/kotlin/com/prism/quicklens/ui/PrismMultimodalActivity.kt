@@ -498,7 +498,7 @@ class PrismMultimodalActivity : AppCompatActivity() {
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15_000
-            connection.readTimeout = 45_000
+            connection.readTimeout = 90_000
             connection.doOutput = true
             connection.useCaches = false
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary)
