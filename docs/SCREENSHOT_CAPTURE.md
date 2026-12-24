@@ -1,6 +1,6 @@
 # Capture genuine PRISM Android screenshots
 
-The repository currently contains historical SVG concept mockups, not runtime captures of the Android 2.0.0 app. Do not use those mockups as screenshots in a submission.
+The earlier concept mockups have been removed from the submission tree. The repository currently has no runtime captures of the Android 2.0.0 app. Add only genuine screenshots from the running app; do not substitute generated illustrations or mockups.
 
 ## Recommended screenshot set
 
