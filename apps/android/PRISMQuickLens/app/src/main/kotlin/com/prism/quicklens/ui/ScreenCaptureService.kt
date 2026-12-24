@@ -144,8 +144,8 @@ class ScreenCaptureService : Service() {
     }
 
     private fun runLocalOcr(bitmap: Bitmap) {
-        // Retain one downsampled private-cache frame so Gemini Nano can reason over
-        // the visual content, not only OCR text. OCR itself uses the full bitmap.
+        // Retain one downsampled private-cache frame for the user's later media scan.
+        // OCR itself runs on-device against the full captured bitmap.
         val captureFile = runCatching {
             val file = PrismCache.createScreenCaptureFile(this)
             val scale = minOf(1f, 1600f / maxOf(bitmap.width, bitmap.height).toFloat())
