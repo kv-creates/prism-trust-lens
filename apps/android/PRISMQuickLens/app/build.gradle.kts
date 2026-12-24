@@ -1,7 +1,7 @@
-import File
-import FileInputStream
-import HttpURLConnection
-import URL
+import java.io.File
+import java.io.FileInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 plugins {
     alias(libs.plugins.android.application)
