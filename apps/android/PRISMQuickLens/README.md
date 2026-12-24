@@ -1,79 +1,55 @@
-# PRISM QuickLens — Android proof of concept
+# PRISM QuickLens — Android client
 
 Package: `com.prism.quicklens`  
 Hackathon: HackNova'27 2.0 — TrustAI PS 4.3
 
-## Current user flow
+## Media scan flow
 
-1. Open PRISM and enable the floating lens.
-2. Grant Android's Display over other apps permission.
-3. Tap the floating PRISM bubble to open the contextual action panel.
-4. Choose selected text, image/screenshot, manual entry, camera, or inspect current screen.
-5. For current-screen inspection, approve Android's MediaProjection prompt. PRISM captures one visible frame and performs on-device OCR. It does not capture a full scrollable page or monitor continuously.
-6. Review extracted text and run the offline English scam-risk model.
-7. Optionally enable published fact-check lookup in Settings when this build has a configured API URL.
-8. Read the Trust Card. Publisher ratings remain source references, not PRISM truth verdicts.
+1. Choose/share an image or video, or open the media lab from one explicitly approved screenshot.
+2. PRISM extracts visible text locally using ML Kit OCR.
+3. Approve the one-time online scan and tap **Analyze media**. No question/prompt is required.
+4. The app calls `POST /v1/scan/{image|video}` when `PRISM_API_BASE_URL` is configured. The server runs local open-weight models and enabled public evidence adapters.
+5. The report keeps AI-image, AI-video, face-deepfake, provenance, news and fact-check signals separate. Missing model results are inconclusive.
 
-## Implemented
+## Implemented client features
 
 - Draggable floating lens and contextual action panel.
-- Android PROCESS_TEXT selected-text entry point in supported host apps.
-- ACTION_SEND text and image share entry points.
-- Manual text input, system image/screenshot picker and camera.
-- Bundled on-device ML Kit Latin OCR for selected images and one consented current-screen frame.
-- Offline TF-IDF + Logistic Regression English scam-risk signal.
-- Optional Android adapter for Paarth's FastAPI `POST /v1/analyze` contract.
-- Trust Card with explicit matched / no-match / unavailable / not-checked states.
-- Room scan history and DataStore settings.
-- No AccessibilityService or hidden background screen reading.
+- Android PROCESS_TEXT selected-text entry point and ACTION_SEND text/image/video entry points.
+- System image/video picker and one-frame MediaProjection capture after Android consent.
+- On-device ML Kit OCR for selected images and captured screen frames; no cloud OCR dependency.
+- Automatic OCR context extraction for media scans; no typed prompt field in the media lab.
+- One consent gate for each online media scan; the Android client does not silently upload.
+- One-tap automatic media report with model scores/logits, provenance clues, public evidence links and limits.
+- No AccessibilityService or hidden continuous screen reading.
 
-## Explicit limitations
+## Important limits
 
-- Screen inspection captures one visible frame only; not a whole page, scrolling content or live continuous context.
-- OCR extracts text; it does not authenticate image pixels.
-- No deepfake, voice-clone, video or pixel-level image forensics.
-- No provenance/content-credentials validation.
-- Hindi/Marathi model and OCR performance are not validated.
-- A missing fact-check match does not establish truth.
-- The optional backend is not hosted by this repository. It must be configured and reachable, and its external provider key must be set, before live matches can appear.
-- The synthetic English classifier is not a production fraud detector; do not claim synthetic metrics as real-world accuracy.
+- Screen inspection captures one visible frame, not an entire scrollable page or continuous screen history.
+- Imager-1-Pro screens AI-generated images; its upstream card reports validation numbers for a base model. PRISM has not independently validated these numbers on social-media screenshots.
+- GPTTrace v8 screens fully AI-generated videos, not classic face swaps. It processes 16 frames and is CPU-heavy.
+- Sightengine face-swap and AI-video specialist models are optional and need server-side provider credentials.
+- Audio/voice-clone analysis is not enabled in the current media flow.
+- isGenAI checks provenance/known copies, not deepfakes. GDELT searches monitored public news, not the entire internet.
+- Hindi/Marathi OCR and scam-language detection have not been fully validated.
+- A missing match or low detector score does not prove truth or authenticity.
 
-## Build
+## Build locally
 
 From this directory:
-
-Windows:
 ```powershell
 .\gradlew.bat clean testDebugUnitTest lintDebug assembleDebug
 ```
-
-macOS/Linux:
+or
 ```bash
 ./gradlew clean testDebugUnitTest lintDebug assembleDebug
 ```
 
-APK:
-`app/build/outputs/apk/debug/app-debug.apk`
-
-## Optional backend integration
-
-Start the API from the repository root:
-
+Build with a local API:
 ```bash
-cd services/api
-python -m pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-In a second terminal, build the Android app for the emulator:
-
-```bash
-cd apps/android/PRISMQuickLens
 ./gradlew -PPRISM_API_BASE_URL=http://10.0.2.2:8000 assembleDebug
 ```
+For a physical Android device, use a reachable LAN address during development. Remote endpoints must use HTTPS.
 
-On Windows use `gradlew.bat`. For a physical device, use a reachable host LAN address during development. Remote/release endpoints must use HTTPS. The API URL is empty by default; without it the app stays offline-first and the optional setting is disabled.
+## Hosted deployment
 
-## UI notes
-
-The floating overlay is a compact contextual action panel. It uses PRISM's own visual system and does not reproduce Gemini or Siri branding/assets.
+See `../../docs/CLOUD_DEPLOYMENT.md`. The deployment workflow builds a configured APK after Cloud Run reports a healthy endpoint. This GitHub repository is the source and build system; it is not the persistent model server.
