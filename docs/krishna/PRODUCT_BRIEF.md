@@ -30,7 +30,7 @@ PRISM is not another chatbot and does not produce a single opaque â€œreal/fakeâ€
 | One-frame current-screen capture with Android consent | Implemented; OCR only, not full-page scrolling or continuous monitoring |
 | On-device ML Kit Latin OCR | Implemented |
 | English offline TF-IDF + Logistic Regression scam-signal model | Implemented; synthetic-data model, not real-world validated |
-| Optional online published fact-check lookup | Android adapter wired to \`/v1/analyze\`; requires configured API URL and provider key |
+| Optional online published fact-check lookup | Android adapter wired to `/v1/analyze`; requires configured API URL and provider key |
 | Trust Card with separate result dimensions | Implemented |
 | Local history and privacy settings | Implemented |
 
